@@ -840,7 +840,9 @@ export type AdminMerchantOffer = {
   product_code: string
   product_name: string
   active: boolean
-  /** Rupees before GST; null when the dish has no price. */
+  /** Menu price before any product offer and GST; null when the dish has no price. */
+  list_price: string | null
+  /** What every customer pays after the dish's general offer, before GST. */
   customer_price: string | null
   profile: AdminAccountingOfferProfile | null
 }

@@ -110,7 +110,7 @@ export default function ResalePanel({ token, merchant }: Props) {
       </div>
       <p className="muted-line">
         Leave a dish blank to keep the kitchen's normal payout. Set a buy price and this kitchen is paid only that for
-        each one, packaging included, while the customer still pays the Menu price. Delivery and platform fees are
+        each one, packaging included, while the customer pays the Menu price less any product offer. Delivery and platform fees are
         separate. Payouts use these prices only while <code>RESALE_PAYOUTS_ENABLED</code> is on, and only for orders
         placed after the price was set.
       </p>
@@ -166,7 +166,12 @@ function ResaleRow({
           <span className="muted-line">{offer.product_code}{offer.active ? '' : ' · off'}</span>
         </span>
       </span>
-      <span>{formatMoney(offer.customer_price)}</span>
+      <span className="menu-price">
+        <span>{formatMoney(offer.customer_price)}</span>
+        {offer.list_price !== null && offer.list_price !== offer.customer_price ? (
+          <span className="muted-line">{formatMoney(offer.list_price)} before offer</span>
+        ) : null}
+      </span>
       <input
         className="menu-number"
         type="number"
