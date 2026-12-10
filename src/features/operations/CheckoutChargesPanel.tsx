@@ -200,7 +200,7 @@ export default function CheckoutChargesPanel({ token }: { token: string }) {
     : null
   const gstLine =
     settings && bill && settings.gstEnabled
-      ? `GST: ${rupees(bill.foodGst)} on food (${formatRate(settings.foodGstRate)}% of ${rupees(bill.itemsTotal + bill.packagingFee)}) and ${rupees(bill.feesGst)} on fees (${formatRate(settings.feesGstRate)}% of ${rupees(bill.deliveryFee + bill.platformFee)}).`
+      ? `GST: ${rupees(bill.foodGst)} on food (${formatRate(settings.foodGstRate)}% of ${rupees(bill.itemsTotal + bill.packagingFee)}), ${rupees(bill.deliveryGst)} on delivery (${formatRate(settings.deliveryGstRate)}% of ${rupees(bill.deliveryFee)}) and ${rupees(bill.platformFeeGst)} on the platform fee (${formatRate(settings.feesGstRate)}% of ${rupees(bill.platformFee)}).`
       : 'GST is off, so no tax is added.'
   const savedGst = charges?.gst_enabled ?? false
   const gstTurningOn = Boolean(draft?.gstEnabled && !savedGst)
@@ -335,8 +335,16 @@ export default function CheckoutChargesPanel({ token }: { token: string }) {
                       onChange={updateField('foodGstRate')}
                     />
                     <AmountField
-                      label="GST on fees"
-                      hint="Percent of delivery and platform fees."
+                      label="GST on delivery"
+                      hint="Percent of the delivery fee. 5% through an e-commerce operator since 1 Nov 2026."
+                      unit="%"
+                      value={draft.deliveryGstRate}
+                      error={errors.deliveryGstRate}
+                      onChange={updateField('deliveryGstRate')}
+                    />
+                    <AmountField
+                      label="GST on the platform fee"
+                      hint="Percent of the platform fee."
                       unit="%"
                       value={draft.feesGstRate}
                       error={errors.feesGstRate}

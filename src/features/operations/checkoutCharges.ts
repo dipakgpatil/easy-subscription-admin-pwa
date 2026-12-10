@@ -30,7 +30,9 @@ export type ChargeSettings = {
   gstEnabled: boolean
   /** Hundredths of a percent: 500 is 5%. */
   foodGstRate: number
+  /** On the platform fee (the API still calls it the fees rate). */
   feesGstRate: number
+  deliveryGstRate: number
 }
 
 export type ExampleOrder = {
@@ -48,6 +50,9 @@ export type PreviewBill = {
   deliveryFee: number
   platformFee: number
   foodGst: number
+  deliveryGst: number
+  platformFeeGst: number
+  /** Delivery plus platform fee GST, as the backend's fees_gst. */
   feesGst: number
   taxesAmount: number
   grandTotal: number
@@ -90,19 +95,28 @@ export function percentOf(amount: number, rate: number): number {
   return Math.floor((amount * rate + 5000) / 10000)
 }
 
-/** As the customer bill words it: only the parts that actually carry GST. */
-export function gstNote(foodRate: number, feesRate: number, foodGst = 1, feesGst = 1): string {
-  return [
-    foodGst > 0 ? `${formatRate(foodRate)}% on food` : null,
-    feesGst > 0 ? `${formatRate(feesRate)}% on delivery and platform fees` : null,
-  ]
-    .filter(Boolean)
-    .join(', ')
+export type GstRates = { food: number; delivery: number; platformFee: number }
+export type GstAmounts = { food: number; delivery: number; platformFee: number }
+
+/**
+ * As the customer bill words it (backend `pricing._gst_note`): only the parts that carry
+ * GST, with delivery and the platform fee named together when they share a rate.
+ */
+export function gstNote(rates: GstRates, amounts: GstAmounts): string {
+  const parts = [amounts.food > 0 ? `${formatRate(rates.food)}% on food` : null]
+  if (amounts.delivery > 0 && amounts.platformFee > 0 && rates.delivery === rates.platformFee) {
+    parts.push(`${formatRate(rates.platformFee)}% on delivery and platform fees`)
+  } else {
+    parts.push(amounts.delivery > 0 ? `${formatRate(rates.delivery)}% on delivery` : null)
+    parts.push(amounts.platformFee > 0 ? `${formatRate(rates.platformFee)}% on the platform fee` : null)
+  }
+  return parts.filter(Boolean).join(', ')
 }
 
 /**
  * Spec order: items, packaging per restaurant, delivery, platform fee, GST on food
- * (items + packaging) and on fees (delivery + platform), then coupons off the grand total.
+ * (items + packaging), on delivery and on the platform fee, each at its own rate, then
+ * coupons off the grand total.
  * Zero lines are left out as on the customer bill, except Delivery fee, which shows as free.
  */
 export function computeBill(settings: ChargeSettings, order: ExampleOrder): PreviewBill {
@@ -111,7 +125,9 @@ export function computeBill(settings: ChargeSettings, order: ExampleOrder): Prev
   const deliveryFee = settings.deliveryFee ?? 0
   const platformFee = settings.platformFee
   const foodGst = settings.gstEnabled ? percentOf(itemsTotal + packagingFee, settings.foodGstRate) : 0
-  const feesGst = settings.gstEnabled ? percentOf(deliveryFee + platformFee, settings.feesGstRate) : 0
+  const deliveryGst = settings.gstEnabled ? percentOf(deliveryFee, settings.deliveryGstRate) : 0
+  const platformFeeGst = settings.gstEnabled ? percentOf(platformFee, settings.feesGstRate) : 0
+  const feesGst = deliveryGst + platformFeeGst
   const taxesAmount = foodGst + feesGst
   const grandTotal = itemsTotal + packagingFee + deliveryFee + platformFee + taxesAmount
   const discount = Math.min(Math.max(order.couponDiscount, 0), grandTotal)
@@ -134,7 +150,10 @@ export function computeBill(settings: ChargeSettings, order: ExampleOrder): Prev
       code: 'GST',
       label: 'GST and taxes',
       amount: taxesAmount,
-      note: gstNote(settings.foodGstRate, settings.feesGstRate, foodGst, feesGst),
+      note: gstNote(
+        { food: settings.foodGstRate, delivery: settings.deliveryGstRate, platformFee: settings.feesGstRate },
+        { food: foodGst, delivery: deliveryGst, platformFee: platformFeeGst },
+      ),
     })
   }
   if (discount > 0) {
@@ -147,6 +166,8 @@ export function computeBill(settings: ChargeSettings, order: ExampleOrder): Prev
     deliveryFee,
     platformFee,
     foodGst,
+    deliveryGst,
+    platformFeeGst,
     feesGst,
     taxesAmount,
     grandTotal,
@@ -163,11 +184,12 @@ export type ChargesDraft = {
   gstEnabled: boolean
   foodGstRate: string
   feesGstRate: string
+  deliveryGstRate: string
   /** Delivery fee text by zone code; blank for a zone that has no fee yet. */
   zoneFees: Record<string, string>
 }
 
-export type ChargesField = 'platformFee' | 'packagingFee' | 'foodGstRate' | 'feesGstRate'
+export type ChargesField = 'platformFee' | 'packagingFee' | 'foodGstRate' | 'feesGstRate' | 'deliveryGstRate'
 
 export function draftFromCharges(charges: AdminCheckoutCharges): ChargesDraft {
   return {
@@ -176,6 +198,7 @@ export function draftFromCharges(charges: AdminCheckoutCharges): ChargesDraft {
     gstEnabled: charges.gst_enabled,
     foodGstRate: charges.food_gst_rate,
     feesGstRate: charges.fees_gst_rate,
+    deliveryGstRate: charges.delivery_gst_rate,
     zoneFees: Object.fromEntries(charges.zones.map((zone) => [zone.code, zone.delivery_fee ?? ''])),
   }
 }
@@ -210,6 +233,7 @@ export function draftErrors(charges: AdminCheckoutCharges, draft: ChargesDraft):
     ['packagingFee', feeError(draft.packagingFee)],
     ['foodGstRate', rateError(draft.foodGstRate)],
     ['feesGstRate', rateError(draft.feesGstRate)],
+    ['deliveryGstRate', rateError(draft.deliveryGstRate)],
     ...charges.zones.map((zone): [string, string | null] => [
       `zone:${zone.code}`,
       zoneFeeError(draft.zoneFees[zone.code] ?? '', zone.delivery_fee),
@@ -260,7 +284,11 @@ export function draftChanges(
   }
   if (differs(charges.fees_gst_rate, draft.feesGstRate)) {
     payload.fees_gst_rate = fromHundredths(toHundredths(draft.feesGstRate) ?? 0)
-    changes.push(`GST on fees: ${rate(charges.fees_gst_rate)} → ${rate(draft.feesGstRate)}`)
+    changes.push(`GST on the platform fee: ${rate(charges.fees_gst_rate)} → ${rate(draft.feesGstRate)}`)
+  }
+  if (differs(charges.delivery_gst_rate, draft.deliveryGstRate)) {
+    payload.delivery_gst_rate = fromHundredths(toHundredths(draft.deliveryGstRate) ?? 0)
+    changes.push(`GST on delivery: ${rate(charges.delivery_gst_rate)} → ${rate(draft.deliveryGstRate)}`)
   }
   return { payload, changes }
 }
@@ -276,14 +304,24 @@ export function settingsFromDraft(draft: ChargesDraft, zoneCode: string | null):
   const deliveryFee = zoneText ? toHundredths(zoneText) : null
   const foodGstRate = toHundredths(draft.foodGstRate)
   const feesGstRate = toHundredths(draft.feesGstRate)
+  const deliveryGstRate = toHundredths(draft.deliveryGstRate)
   if (
     platformFee === null ||
     packagingFee === null ||
     (zoneText && deliveryFee === null) ||
     foodGstRate === null ||
-    feesGstRate === null
+    feesGstRate === null ||
+    deliveryGstRate === null
   ) {
     return null
   }
-  return { platformFee, packagingFee, deliveryFee, gstEnabled: draft.gstEnabled, foodGstRate, feesGstRate }
+  return {
+    platformFee,
+    packagingFee,
+    deliveryFee,
+    gstEnabled: draft.gstEnabled,
+    foodGstRate,
+    feesGstRate,
+    deliveryGstRate,
+  }
 }

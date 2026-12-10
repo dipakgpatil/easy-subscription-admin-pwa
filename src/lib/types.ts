@@ -716,8 +716,10 @@ export type AdminCheckoutCharges = {
   gst_enabled: boolean
   /** Percent on item total plus packaging. */
   food_gst_rate: string
-  /** Percent on delivery and platform fees. */
+  /** Percent on the platform fee. */
   fees_gst_rate: string
+  /** Percent on the delivery fee. */
+  delivery_gst_rate: string
   updated_at: string | null
   updated_by: string | null
   zones: AdminCheckoutChargeZone[]
@@ -730,6 +732,7 @@ export type CheckoutChargesInput = Partial<{
   gst_enabled: boolean
   food_gst_rate: string
   fees_gst_rate: string
+  delivery_gst_rate: string
   zone_delivery_fees: Record<string, string>
 }>
 

@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useState } from 'react'
-import { Download, FileSpreadsheet, LoaderCircle } from 'lucide-react'
+import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { Download, FileSpreadsheet, FileText, LoaderCircle } from 'lucide-react'
 
-import { downloadTaxInvoiceCsv, getTaxInvoiceMonth } from '../../lib/api'
+import { downloadOrderInvoicePdf, downloadTaxInvoiceCsv, getTaxInvoiceMonth } from '../../lib/api'
 import type { AdminTaxInvoiceMonth } from '../../lib/types'
 import { formatMoney } from '../merchants/merchantUtils'
 
@@ -10,6 +10,15 @@ function currentMonth(): string {
   const parts = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit' }).formatToParts(new Date())
   const value = (type: string) => parts.find((part) => part.type === type)?.value ?? ''
   return `${value('year')}-${value('month')}`
+}
+
+function saveBlob(blob: Blob, filename: string) {
+  const url = URL.createObjectURL(blob)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = filename
+  link.click()
+  URL.revokeObjectURL(url)
 }
 
 function sum(values: string[]): number {
@@ -23,6 +32,9 @@ export default function TaxInvoicesPanel({ token }: { token: string }) {
   const [loading, setLoading] = useState(false)
   const [downloading, setDownloading] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [orderNo, setOrderNo] = useState('')
+  const [pdfLoading, setPdfLoading] = useState(false)
+  const [pdfError, setPdfError] = useState<string | null>(null)
 
   const load = useCallback(async () => {
     if (!/^\d{4}-\d{2}$/.test(month)) return
@@ -45,17 +57,27 @@ export default function TaxInvoicesPanel({ token }: { token: string }) {
     setDownloading(true)
     setError(null)
     try {
-      const blob = await downloadTaxInvoiceCsv(token, month)
-      const url = URL.createObjectURL(blob)
-      const link = document.createElement('a')
-      link.href = url
-      link.download = `cravix-gst-invoices-${month}.csv`
-      link.click()
-      URL.revokeObjectURL(url)
+      saveBlob(await downloadTaxInvoiceCsv(token, month), `cravix-gst-invoices-${month}.csv`)
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Unable to download invoices.')
     } finally {
       setDownloading(false)
+    }
+  }
+
+  const orderNumber = /^\d{1,10}$/.test(orderNo.trim()) ? Number(orderNo.trim()) : null
+
+  async function downloadPdf(event: FormEvent) {
+    event.preventDefault()
+    if (orderNumber === null) return
+    setPdfLoading(true)
+    setPdfError(null)
+    try {
+      saveBlob(await downloadOrderInvoicePdf(token, orderNumber), `cravix-invoice-${orderNumber}.pdf`)
+    } catch (reason) {
+      setPdfError(reason instanceof Error ? reason.message : 'Unable to download the invoice.')
+    } finally {
+      setPdfLoading(false)
     }
   }
 
@@ -98,6 +120,20 @@ export default function TaxInvoicesPanel({ token }: { token: string }) {
           </li>
         </ul>
       ) : null}
+      <form className="merchant-form-actions" onSubmit={(event) => void downloadPdf(event)}>
+        <input
+          inputMode="numeric"
+          value={orderNo}
+          onChange={(event) => setOrderNo(event.target.value)}
+          placeholder="Order no."
+          aria-label="Order number for the invoice PDF"
+        />
+        <button className="secondary-button" type="submit" disabled={pdfLoading || orderNumber === null}>
+          {pdfLoading ? <LoaderCircle className="is-spinning" size={16} /> : <FileText size={16} />} Invoice PDF
+        </button>
+        <span className="muted-line">The same PDF the customer downloads from the app.</span>
+      </form>
+      {pdfError ? <p className="error-banner">{pdfError}</p> : null}
     </section>
   )
 }

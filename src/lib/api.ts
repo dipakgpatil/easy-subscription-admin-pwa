@@ -1245,6 +1245,7 @@ function normalizeCheckoutCharges(payload: AdminCheckoutCharges): AdminCheckoutC
     gst_enabled: gst === true || gst === 'Y',
     food_gst_rate: decimalText(payload.food_gst_rate),
     fees_gst_rate: decimalText(payload.fees_gst_rate),
+    delivery_gst_rate: decimalText(payload.delivery_gst_rate),
     updated_at: payload.updated_at ?? null,
     updated_by: payload.updated_by ?? null,
     zones: (payload.zones ?? []).map((zone) => ({
@@ -1375,6 +1376,17 @@ export async function downloadTaxInvoiceCsv(token: string, month: string): Promi
     headers: { Accept: 'text/csv', Authorization: `Bearer ${token}` },
     signal: AbortSignal.timeout(30000),
   })
+  if (!response.ok) throw new ApiError(`Download failed with status ${response.status}`, response.status)
+  return response.blob()
+}
+
+/** The PDF the customer downloads for an order (or kitchen ticket); 404 when it has no invoice. */
+export async function downloadOrderInvoicePdf(token: string, orderNo: number): Promise<Blob> {
+  const response = await fetch(`${API_BASE_URL}/admin/accounting/orders/${orderNo}/invoices.pdf`, {
+    headers: { Accept: 'application/pdf', Authorization: `Bearer ${token}` },
+    signal: AbortSignal.timeout(30000),
+  })
+  if (response.status === 404) throw new ApiError(`Order ${orderNo} has no tax invoice.`, 404)
   if (!response.ok) throw new ApiError(`Download failed with status ${response.status}`, response.status)
   return response.blob()
 }

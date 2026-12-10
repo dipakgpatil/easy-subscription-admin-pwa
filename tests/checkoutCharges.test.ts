@@ -24,6 +24,7 @@ const DEFAULTS: ChargeSettings = {
   gstEnabled: false,
   foodGstRate: 500,
   feesGstRate: 1800,
+  deliveryGstRate: 500,
 }
 
 const ORDER = { itemsTotal: 25000, restaurants: 1, couponDiscount: 0, couponCode: 'SAVE50' }
@@ -35,6 +36,7 @@ function charges(overrides: Partial<AdminCheckoutCharges> = {}): AdminCheckoutCh
     gst_enabled: false,
     food_gst_rate: '5.00',
     fees_gst_rate: '18.00',
+    delivery_gst_rate: '5.00',
     updated_at: null,
     updated_by: null,
     zones: [
@@ -83,22 +85,24 @@ test('default charges: ₹250 order pays items, ₹30 delivery and ₹5 platform
   )
 })
 
-test('GST is 5% of items plus packaging and 18% of delivery plus platform fee', () => {
+test('GST is 5% of items plus packaging, 5% of delivery and 18% of the platform fee', () => {
   const bill = computeBill({ ...DEFAULTS, packagingFee: 1000, gstEnabled: true }, { ...ORDER, restaurants: 2 })
   assert.equal(bill.packagingFee, 2000)
   assert.equal(bill.foodGst, 1350) // 5% of ₹270
-  assert.equal(bill.feesGst, 630) // 18% of ₹35
-  assert.equal(bill.taxesAmount, 1980)
-  assert.equal(bill.grandTotal, 25000 + 2000 + 3000 + 500 + 1980)
+  assert.equal(bill.deliveryGst, 150) // 5% of ₹30
+  assert.equal(bill.platformFeeGst, 90) // 18% of ₹5
+  assert.equal(bill.feesGst, 240)
+  assert.equal(bill.taxesAmount, 1590)
+  assert.equal(bill.grandTotal, 25000 + 2000 + 3000 + 500 + 1590)
   const gst = bill.lines.find((line) => line.code === 'GST')
-  assert.equal(gst?.note, '5% on food, 18% on delivery and platform fees')
+  assert.equal(gst?.note, '5% on food, 5% on delivery, 18% on the platform fee')
   assert.equal(bill.lines.find((line) => line.code === 'PACKAGING')?.note, 'Charged by the restaurant')
 })
 
 test('coupons come off after taxes and never below zero', () => {
   const taxed = { ...DEFAULTS, gstEnabled: true }
   const bill = computeBill(taxed, { ...ORDER, couponDiscount: 5000 })
-  assert.equal(bill.taxesAmount, 1250 + 630)
+  assert.equal(bill.taxesAmount, 1250 + 150 + 90)
   assert.equal(bill.totalAmount, bill.grandTotal - 5000)
   assert.deepEqual(bill.lines.at(-1), { code: 'DISCOUNT', label: 'Coupon (SAVE50)', amount: -5000, note: null })
 
@@ -125,9 +129,16 @@ test('validates fees up to ₹500 and rates up to 28%', () => {
     platformFee: '500.01',
     packagingFee: 'ten',
     foodGstRate: '28.5',
+    deliveryGstRate: '-1',
     zoneFees: { ...draft.zoneFees, HADAPSAR: '' },
   })
-  assert.deepEqual(Object.keys(errors).sort(), ['foodGstRate', 'packagingFee', 'platformFee', 'zone:HADAPSAR'])
+  assert.deepEqual(Object.keys(errors).sort(), [
+    'deliveryGstRate',
+    'foodGstRate',
+    'packagingFee',
+    'platformFee',
+    'zone:HADAPSAR',
+  ])
 })
 
 test('sends only the changed fields, as decimal strings', () => {
@@ -145,6 +156,10 @@ test('sends only the changed fields, as decimal strings', () => {
   assert.equal(changes.length, 3)
   assert.match(changes[0], /^Platform fee: .*5\.00 → .*7\.50$/)
   assert.equal(changes[2], 'GST: off → on')
+
+  const rates = draftChanges(saved, { ...draft, deliveryGstRate: '18', feesGstRate: '12' })
+  assert.deepEqual(rates.payload, { fees_gst_rate: '12.00', delivery_gst_rate: '18.00' })
+  assert.deepEqual(rates.changes, ['GST on the platform fee: 18% → 12%', 'GST on delivery: 5% → 18%'])
 })
 
 test('preview settings use the chosen zone and wait for valid input', () => {
@@ -185,7 +200,10 @@ test('a zone without a fee stays blank until set, and previews the standard char
 })
 
 test('the GST note names only the parts that carry GST, as the customer bill does', () => {
-  assert.equal(gstNote(500, 1800, 1050, 630), '5% on food, 18% on delivery and platform fees')
-  assert.equal(gstNote(500, 1800, 0, 630), '18% on delivery and platform fees')
-  assert.equal(gstNote(500, 1800, 1050, 0), '5% on food')
+  const split = { food: 500, delivery: 500, platformFee: 1800 }
+  assert.equal(gstNote(split, { food: 1050, delivery: 150, platformFee: 90 }), '5% on food, 5% on delivery, 18% on the platform fee')
+  assert.equal(gstNote(split, { food: 0, delivery: 0, platformFee: 90 }), '18% on the platform fee')
+  assert.equal(gstNote(split, { food: 1050, delivery: 0, platformFee: 0 }), '5% on food')
+  const shared = { food: 500, delivery: 1800, platformFee: 1800 }
+  assert.equal(gstNote(shared, { food: 1050, delivery: 540, platformFee: 90 }), '5% on food, 18% on delivery and platform fees')
 })
