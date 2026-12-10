@@ -162,6 +162,23 @@ kitchen tickets with their total, so orders completed meanwhile wait for the nex
 (an order changed or was paid first) reloads the list. It loads its own detail and is not refreshed
 by the dashboard poll, so the list being paid does not move underneath the admin.
 
+## Accounting API foundations
+
+`src/lib/api.ts` and `src/lib/types.ts` provide typed admin-only wrappers for
+`/admin/accounting/entities`, `/admin/accounting/registrations`,
+`/admin/accounting/offers/{assignment_id}`, and `/admin/accounting/orders/{order_no}`.
+This phase adds API support only; no accounting screen is exposed yet.
+
+Legal entities are immutable, with one operator and separate registrations for each state.
+Offer profiles explicitly select OWN_KITCHEN, MARKETPLACE or RESELLER, and each update
+requires the reviewed revision. A missing profile remains unconfigured; kitchen type is
+never a substitute. Allocation records are PREVIEW_ONLY: they do not change GST rates,
+customer bills or existing merchant payouts, and they are not tax invoices. Only an
+explicit TAX_EXCLUSIVE price basis supports allocation previews; TAX_INCLUSIVE and
+UNREVIEWED require further review. Order accounting returns the saved server snapshot,
+or LEGACY_UNAVAILABLE for an older order; clients must not rebuild historical allocations
+from today's profiles.
+
 ## Design layer
 
 Inter (`@fontsource-variable/inter`, bundled so the CSP `font-src 'self'` holds) replaced the

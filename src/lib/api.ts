@@ -39,6 +39,13 @@ import type {
   AdminOrderStatusGroup,
   AdminOrderUpdatedEvent,
   AdminRiderUpdatedEvent,
+  AccountingEntityInput,
+  AdminAccountingEntity,
+  AccountingRegistrationInput,
+  AdminAccountingRegistration,
+  AccountingOfferProfileInput,
+  AdminAccountingOfferProfile,
+  AdminOrderAccounting,
 } from './types'
 
 const PRODUCTION_ADMIN_ORIGIN = 'https://admin.cravix.co.in'
@@ -1291,4 +1298,63 @@ export async function searchCatalogProducts(
     token,
     query: { query: query.trim() || undefined, limit },
   })
+}
+
+export async function listAccountingEntities(
+  token: string,
+  limit = 100,
+  offset = 0,
+): Promise<AdminAccountingEntity[]> {
+  return request<AdminAccountingEntity[]>('/admin/accounting/entities', { token, query: { limit, offset } })
+}
+
+export async function createAccountingEntity(
+  token: string,
+  payload: AccountingEntityInput,
+): Promise<AdminAccountingEntity> {
+  return request<AdminAccountingEntity>('/admin/accounting/entities', { method: 'POST', token, body: payload })
+}
+
+export async function listAccountingRegistrations(
+  token: string,
+  entityId?: number,
+  limit = 100,
+  offset = 0,
+): Promise<AdminAccountingRegistration[]> {
+  return request<AdminAccountingRegistration[]>('/admin/accounting/registrations', {
+    token,
+    query: { entity_id: entityId, limit, offset },
+  })
+}
+
+export async function createAccountingRegistration(
+  token: string,
+  payload: AccountingRegistrationInput,
+): Promise<AdminAccountingRegistration> {
+  return request<AdminAccountingRegistration>('/admin/accounting/registrations', { method: 'POST', token, body: payload })
+}
+
+/** Null means this offer has no explicit accounting profile yet. */
+export async function getAccountingOfferProfile(
+  token: string,
+  assignmentId: number,
+): Promise<AdminAccountingOfferProfile | null> {
+  return request<AdminAccountingOfferProfile | null>(`/admin/accounting/offers/${assignmentId}`, { token })
+}
+
+/** Creates a new preview revision; it does not change customer charges or merchant payouts. */
+export async function updateAccountingOfferProfile(
+  token: string,
+  assignmentId: number,
+  payload: AccountingOfferProfileInput,
+): Promise<AdminAccountingOfferProfile> {
+  return request<AdminAccountingOfferProfile>(`/admin/accounting/offers/${assignmentId}`, {
+    method: 'PUT',
+    token,
+    body: payload,
+  })
+}
+
+export async function getOrderAccounting(token: string, orderNo: number): Promise<AdminOrderAccounting> {
+  return request<AdminOrderAccounting>(`/admin/accounting/orders/${orderNo}`, { token })
 }

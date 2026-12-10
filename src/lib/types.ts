@@ -774,3 +774,69 @@ export type AdminRiderSettlementView = {
   pending_items: AdminRiderSettlementItem[]
   settlements: RiderSettlement[]
 }
+
+/** Accounting foundations only: these profiles do not activate taxes or payouts. */
+export type AccountingSellingModel = 'OWN_KITCHEN' | 'MARKETPLACE' | 'RESELLER'
+export type AccountingCommissionBasis = 'ITEMS_ONLY' | 'ITEMS_AND_PACKAGING'
+export type AccountingTaxCategory = 'UNREVIEWED' | 'RESTAURANT_SERVICE' | 'GOODS'
+export type AccountingPriceBasis = 'UNREVIEWED' | 'TAX_EXCLUSIVE' | 'TAX_INCLUSIVE'
+
+export type AccountingEntityInput = {
+  code: string
+  legal_name: string
+  is_operator: boolean
+  merchant_uid: number | null
+}
+
+export type AdminAccountingEntity = AccountingEntityInput & { id: number }
+
+export type AccountingRegistrationInput = {
+  entity_id: number
+  gstin: string
+  state_code: string
+}
+
+export type AdminAccountingRegistration = AccountingRegistrationInput & { id: number }
+
+export type AccountingOfferProfileInput = {
+  /** Zero for the first profile; subsequent writes must name the revision reviewed. */
+  expected_revision: number
+  selling_model: AccountingSellingModel
+  seller_entity_id: number
+  supplier_entity_id: number | null
+  seller_registration_id: number | null
+  supplier_registration_id: number | null
+  /** Decimal percentage string; null when commission does not apply. */
+  commission_rate: string | null
+  commission_basis?: AccountingCommissionBasis
+  /** Rupees as a decimal string; null when procurement does not apply. */
+  procurement_unit_cost: string | null
+  /** Rupees as a decimal string, defaulting to zero on the server. */
+  procurement_packaging_cost?: string
+  tax_category?: AccountingTaxCategory
+  /** Only TAX_EXCLUSIVE enables allocation previews; other bases need review. */
+  price_basis?: AccountingPriceBasis
+  tax_policy_reference: string | null
+}
+
+export type AdminAccountingOfferProfile = Omit<
+  AccountingOfferProfileInput,
+  'expected_revision' | 'commission_basis' | 'procurement_packaging_cost' | 'tax_category' | 'price_basis'
+> & {
+  id: number
+  assignment_id: number
+  revision: number
+  allocation_mode: 'PREVIEW_ONLY'
+  commission_basis: AccountingCommissionBasis
+  procurement_packaging_cost: string
+  tax_category: AccountingTaxCategory
+  price_basis: AccountingPriceBasis
+  created_at: string
+}
+
+/** Stored server evidence, not a tax invoice or an instruction to settle a merchant. */
+export type AccountingSnapshot = Record<string, unknown>
+
+export type AdminOrderAccounting =
+  | { order_no: number; status: 'RECORDED'; snapshot: AccountingSnapshot }
+  | { order_no: number; status: 'LEGACY_UNAVAILABLE'; snapshot: null }
