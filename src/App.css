@@ -3410,6 +3410,15 @@ label {
   border-bottom: 1px solid var(--line);
 }
 
+.menu-row.resale-row {
+  grid-template-columns: minmax(0, 1fr) 110px 130px 110px 40px;
+}
+
+.resale-loss {
+  color: var(--danger, #b42318);
+  font-weight: 700;
+}
+
 .menu-row.is-off .menu-item {
   opacity: 0.55;
 }

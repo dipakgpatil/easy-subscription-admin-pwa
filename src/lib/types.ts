@@ -834,6 +834,70 @@ export type AdminAccountingOfferProfile = Omit<
   created_at: string
 }
 
+/** One dish a kitchen sells, with what the customer pays and the current commercial terms. */
+export type AdminMerchantOffer = {
+  assignment_id: number
+  product_code: string
+  product_name: string
+  active: boolean
+  /** Rupees before GST; null when the dish has no price. */
+  customer_price: string | null
+  profile: AdminAccountingOfferProfile | null
+}
+
+export type AdminMerchantOffers = {
+  merchant_uid: number
+  merchant_name: string
+  kitchen_type: string
+  /** Cravix's own legal entity; resale terms need it. */
+  operator_entity: AdminAccountingEntity | null
+  /** This kitchen's legal business; resale terms need it. */
+  merchant_entity: AdminAccountingEntity | null
+  registrations: AdminAccountingRegistration[]
+  offers: AdminMerchantOffer[]
+}
+
+export type TaxInvoiceParty = { name: string; address: string | null; gstin: string | null; fssai: string | null }
+
+export type TaxInvoiceLine = {
+  description: string
+  sac: string
+  quantity: string | null
+  taxable_value: string
+  gst_rate: string
+  cgst_rate: string
+  cgst: string
+  sgst_rate: string
+  sgst: string
+  total: string
+}
+
+/** A GST invoice as issued: frozen when the order completed. */
+export type TaxInvoice = {
+  invoice_no: string
+  issued_at: string
+  order_no: number
+  supply_type: 'OWN_SUPPLY' | 'ECO_SECTION_9_5'
+  supplier: TaxInvoiceParty
+  issued_by: TaxInvoiceParty
+  kitchens: { name: string; fssai: string | null }[]
+  recipient: { name: string; place_of_supply: string }
+  lines: TaxInvoiceLine[]
+  taxable_value: string
+  cgst_amount: string
+  sgst_amount: string
+  invoice_total: string
+  notes: string[]
+  order_summary: { discount: string; amount_payable: string } | null
+}
+
+export type AdminTaxInvoiceMonth = {
+  month: string
+  invoices: TaxInvoice[]
+  /** Completed orders charged GST with no invoice, e.g. while invoices were switched off. */
+  orders_missing_invoice: number[]
+}
+
 /** Stored server evidence, not a tax invoice or an instruction to settle a merchant. */
 export type AccountingSnapshot = Record<string, unknown>
 

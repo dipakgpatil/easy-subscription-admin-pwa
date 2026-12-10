@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useState } from 'react'
-import { ArrowLeft, LoaderCircle, MapPin, Store, UtensilsCrossed, Map as MapIcon, Link2 } from 'lucide-react'
+import { ArrowLeft, HandCoins, LoaderCircle, MapPin, Store, UtensilsCrossed, Map as MapIcon, Link2 } from 'lucide-react'
 
 import { getMerchant, setMerchantCoverageZones } from '../../lib/api'
 import type { AdminMerchantProfile, AdminServiceZone } from '../../lib/types'
 import MenuPanel from './MenuPanel'
 import ProfilePanel from './ProfilePanel'
+import ResalePanel from './ResalePanel'
 
-type Section = 'menu' | 'profile' | 'zones'
+type Section = 'menu' | 'profile' | 'zones' | 'resale'
 
 type Props = {
   token: string
@@ -19,6 +20,7 @@ const SECTIONS: { key: Section; label: string; icon: typeof Store }[] = [
   { key: 'menu', label: 'Menu', icon: UtensilsCrossed },
   { key: 'profile', label: 'Profile & location', icon: MapPin },
   { key: 'zones', label: 'Delivery zones', icon: MapIcon },
+  { key: 'resale', label: 'Resale prices', icon: HandCoins },
 ]
 
 /** One merchant: a header with its setup state, and focused sections for menu, profile and zones. */
@@ -109,6 +111,7 @@ export default function MerchantWorkspace({ token, merchantUid, zones, onBack }:
       {section === 'zones' ? (
         <ZonesPanel token={token} merchant={merchant} zones={zones} onSaved={setMerchant} />
       ) : null}
+      {section === 'resale' ? <ResalePanel token={token} merchant={merchant} /> : null}
     </section>
   )
 }

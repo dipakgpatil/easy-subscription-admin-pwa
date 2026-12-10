@@ -17,6 +17,7 @@ import type {
   AnnouncementTone,
 } from '../../lib/types'
 import CheckoutChargesPanel from './CheckoutChargesPanel'
+import TaxInvoicesPanel from './TaxInvoicesPanel'
 
 type Props = { token: string }
 
@@ -435,6 +436,7 @@ export default function OperationsView({ token }: Props) {
       </section>
 
       <CheckoutChargesPanel token={token} />
+      <TaxInvoicesPanel token={token} />
     </section>
   )
 }

@@ -46,6 +46,8 @@ import type {
   AccountingOfferProfileInput,
   AdminAccountingOfferProfile,
   AdminOrderAccounting,
+  AdminMerchantOffers,
+  AdminTaxInvoiceMonth,
 } from './types'
 
 const PRODUCTION_ADMIN_ORIGIN = 'https://admin.cravix.co.in'
@@ -1353,6 +1355,28 @@ export async function updateAccountingOfferProfile(
     token,
     body: payload,
   })
+}
+
+/** A kitchen's dishes with customer price and current terms, plus the legal entities terms need. */
+export async function getMerchantOffers(token: string, merchantUid: number): Promise<AdminMerchantOffers> {
+  return request<AdminMerchantOffers>(`/admin/accounting/merchants/${merchantUid}/offers`, { token })
+}
+
+/** GST invoices issued in an India-time month (YYYY-MM), and completed taxed orders missing one. */
+export async function getTaxInvoiceMonth(token: string, month: string): Promise<AdminTaxInvoiceMonth> {
+  return request<AdminTaxInvoiceMonth>('/admin/accounting/invoices', { token, query: { month } })
+}
+
+/** The month's invoices as CSV for the accountant: one row per invoice and GST rate. */
+export async function downloadTaxInvoiceCsv(token: string, month: string): Promise<Blob> {
+  const url = new URL(`${API_BASE_URL}/admin/accounting/invoices.csv`)
+  url.searchParams.set('month', month)
+  const response = await fetch(url.toString(), {
+    headers: { Accept: 'text/csv', Authorization: `Bearer ${token}` },
+    signal: AbortSignal.timeout(30000),
+  })
+  if (!response.ok) throw new ApiError(`Download failed with status ${response.status}`, response.status)
+  return response.blob()
 }
 
 export async function getOrderAccounting(token: string, orderNo: number): Promise<AdminOrderAccounting> {
