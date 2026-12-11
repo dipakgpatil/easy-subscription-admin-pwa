@@ -3414,6 +3414,32 @@ label {
   grid-template-columns: minmax(0, 1fr) 110px 130px 110px 40px;
 }
 
+.menu-row.team-row {
+  grid-template-columns: minmax(0, 1fr) 120px 120px 170px 80px;
+}
+
+.team-primary {
+  margin-left: 0.5rem;
+  vertical-align: middle;
+}
+
+.team-actions {
+  display: inline-flex;
+  justify-content: flex-end;
+  gap: 0.25rem;
+}
+
+@media (max-width: 760px) {
+  .menu-row.team-row {
+    grid-template-columns: minmax(0, 1fr) 100px 80px;
+  }
+
+  .menu-row.team-row > span:nth-child(3),
+  .menu-row.team-row > span:nth-child(4) {
+    display: none;
+  }
+}
+
 .resale-loss {
   color: var(--danger, #b42318);
   font-weight: 700;

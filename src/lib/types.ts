@@ -272,6 +272,36 @@ export type AdminMerchantProfile = {
   active_product_count?: number
   /** Packaging charge per order from this kitchen; null uses the checkout default. */
   packaging_fee?: string | null
+  /** People who can sign in to this kitchen. */
+  member_count?: number
+}
+
+export type MerchantMemberRole = 'OWNER' | 'MANAGER' | 'STAFF'
+
+/** One person who can sign in to a kitchen. Every member's phones get its order alerts. */
+export type AdminMerchantMember = {
+  user_id: number
+  email_address: string | null
+  first_name: string | null
+  last_name: string | null
+  display_name: string
+  mobile_no: string | null
+  role_cd: MerchantMemberRole
+  status_cd: string
+  /** The kitchen's main login and contact; always an owner, cannot be removed. */
+  is_primary: boolean
+  google_linked: boolean
+  last_login_at: string | null
+  alert_device_count: number
+  added_at: string | null
+}
+
+export type MerchantMemberInput = {
+  email_address: string
+  first_name: string
+  last_name?: string
+  mobile_no?: string
+  role_cd: MerchantMemberRole
 }
 
 export type AdminCatalogProduct = {

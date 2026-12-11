@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useState } from 'react'
-import { ArrowLeft, HandCoins, LoaderCircle, MapPin, Store, UtensilsCrossed, Map as MapIcon, Link2 } from 'lucide-react'
+import { ArrowLeft, HandCoins, LoaderCircle, MapPin, Store, UtensilsCrossed, Map as MapIcon, Link2, Users } from 'lucide-react'
 
 import { getMerchant, setMerchantCoverageZones } from '../../lib/api'
 import type { AdminMerchantProfile, AdminServiceZone } from '../../lib/types'
 import MenuPanel from './MenuPanel'
 import ProfilePanel from './ProfilePanel'
 import ResalePanel from './ResalePanel'
+import TeamPanel from './TeamPanel'
 
-type Section = 'menu' | 'profile' | 'zones' | 'resale'
+type Section = 'menu' | 'team' | 'profile' | 'zones' | 'resale'
 
 type Props = {
   token: string
@@ -18,6 +19,7 @@ type Props = {
 
 const SECTIONS: { key: Section; label: string; icon: typeof Store }[] = [
   { key: 'menu', label: 'Menu', icon: UtensilsCrossed },
+  { key: 'team', label: 'Team', icon: Users },
   { key: 'profile', label: 'Profile & location', icon: MapPin },
   { key: 'zones', label: 'Delivery zones', icon: MapIcon },
   { key: 'resale', label: 'Resale prices', icon: HandCoins },
@@ -95,6 +97,7 @@ export default function MerchantWorkspace({ token, merchantUid, zones, onBack }:
             >
               <Icon size={16} /> {label}
               {key === 'menu' ? <span className="merchant-count">{merchant.active_product_count ?? 0}</span> : null}
+              {key === 'team' ? <span className="merchant-count">{merchant.member_count ?? 1}</span> : null}
             </button>
           ))}
         </nav>
@@ -105,6 +108,7 @@ export default function MerchantWorkspace({ token, merchantUid, zones, onBack }:
       {section === 'menu' ? (
         <MenuPanel token={token} merchant={merchant} onChanged={() => void reload()} />
       ) : null}
+      {section === 'team' ? <TeamPanel token={token} merchant={merchant} onChanged={() => void reload()} /> : null}
       {section === 'profile' ? (
         <ProfilePanel token={token} merchant={merchant} onSaved={setMerchant} />
       ) : null}

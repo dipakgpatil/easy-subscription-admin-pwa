@@ -106,12 +106,18 @@ the override). `npm test` runs these helpers with Node's test runner (`tests/`).
 ## Merchants (`src/features/merchants/`)
 
 List → workspace. `MerchantsView` lists merchants with setup gaps (no zone, empty menu, no
-pickup location) and creates new ones; `MerchantWorkspace` has Menu, Profile & location and
+pickup location) and creates new ones; `MerchantWorkspace` has Menu, Team, Profile & location and
 Delivery zones sections. The Menu edits price override, prep time and availability inline,
 adds products from a searchable catalog (`/admin/catalog/products/search`) or creates a new
 one straight onto the menu. Provisioning upserts by email, so the create form refuses an email
 that already belongs to a merchant. The Catalog tab now only creates products and reviews
 merchant submissions.
+
+Team (`TeamPanel.tsx`, `/admin/merchants/{uid}/members`) lists everyone who can sign in to the
+kitchen with their role, how many phones get its order alerts, and when they last signed in.
+Adding an email gives that Google account access; removing it signs them out at once and turns
+off their phones' alerts. The primary login (the profile's email) is always an owner and cannot
+be removed; make someone else primary first. One email can belong to only one kitchen.
 
 ## Orders (`src/features/orders/`)
 

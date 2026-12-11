@@ -33,6 +33,9 @@ import type {
   AdminCheckoutCharges,
   CheckoutChargesInput,
   AdminMerchantMenuItem,
+  AdminMerchantMember,
+  MerchantMemberInput,
+  MerchantMemberRole,
   AdminCatalogProductRow,
   MerchantUpdateInput,
   AdminOrderActivity,
@@ -1275,6 +1278,39 @@ export async function updateMerchant(
   payload: MerchantUpdateInput,
 ): Promise<AdminMerchantProfile> {
   return request<AdminMerchantProfile>(`/admin/merchants/${merchantUid}`, { method: 'PUT', token, body: payload })
+}
+
+export async function getMerchantMembers(token: string, merchantUid: number): Promise<AdminMerchantMember[]> {
+  return request<AdminMerchantMember[]>(`/admin/merchants/${merchantUid}/members`, { token })
+}
+
+export async function addMerchantMember(
+  token: string,
+  merchantUid: number,
+  payload: MerchantMemberInput,
+): Promise<AdminMerchantMember[]> {
+  return request<AdminMerchantMember[]>(`/admin/merchants/${merchantUid}/members`, { method: 'POST', token, body: payload })
+}
+
+export async function updateMerchantMember(
+  token: string,
+  merchantUid: number,
+  userId: number,
+  payload: { role_cd?: MerchantMemberRole; make_primary?: boolean },
+): Promise<AdminMerchantMember[]> {
+  return request<AdminMerchantMember[]>(`/admin/merchants/${merchantUid}/members/${userId}`, {
+    method: 'PUT',
+    token,
+    body: payload,
+  })
+}
+
+export async function removeMerchantMember(
+  token: string,
+  merchantUid: number,
+  userId: number,
+): Promise<AdminMerchantMember[]> {
+  return request<AdminMerchantMember[]>(`/admin/merchants/${merchantUid}/members/${userId}`, { method: 'DELETE', token })
 }
 
 export async function getMerchantMenu(token: string, merchantUid: number): Promise<AdminMerchantMenuItem[]> {
