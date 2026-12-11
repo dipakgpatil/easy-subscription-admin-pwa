@@ -119,6 +119,11 @@ Adding an email gives that Google account access; removing it signs them out at 
 off their phones' alerts. The primary login (the profile's email) is always an owner and cannot
 be removed; make someone else primary first. One email can belong to only one kitchen.
 
+The merchant app is on Play closed testing, so adding a person to a kitchen's Team is not the end
+of onboarding. After an add, `TeamPanel` shows `AppAccessPanel` (`src/features/onboarding/`) for
+that person: put their Google email on the Play tester list, then send the invitation (WhatsApp
+or copy). The phone button on each member's row shows the same steps for anyone already on the team.
+
 ## Orders (`src/features/orders/`)
 
 `OrdersView` is a queue: it opens on **Open** orders, oldest first, with tabs and counts for

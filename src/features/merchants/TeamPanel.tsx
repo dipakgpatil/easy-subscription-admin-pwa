@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useState } from 'react'
-import { BellRing, Crown, LoaderCircle, Trash2, UserPlus } from 'lucide-react'
+import { BellRing, Crown, LoaderCircle, Smartphone, Trash2, UserPlus, X } from 'lucide-react'
 
 import { addMerchantMember, getMerchantMembers, removeMerchantMember, updateMerchantMember } from '../../lib/api'
 import type { AdminMerchantMember, AdminMerchantProfile, MerchantMemberRole } from '../../lib/types'
+import AppAccessPanel from '../onboarding/AppAccessPanel'
 
 type Props = {
   token: string
@@ -22,6 +23,9 @@ const ROLE_HELP =
 
 type Draft = { email: string; firstName: string; lastName: string; mobile: string; role: MerchantMemberRole }
 
+/** Who the app-access steps are shown for: the person just added, or a member picked from the list. */
+type Invitee = { userId: number | null; firstName: string | null; emailAddress: string | null; mobileNo: string | null }
+
 const EMPTY_DRAFT: Draft = { email: '', firstName: '', lastName: '', mobile: '', role: 'STAFF' }
 
 function formatSeen(value: string | null): string {
@@ -36,6 +40,9 @@ export default function TeamPanel({ token, merchant, onChanged }: Props) {
   const [busyKey, setBusyKey] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [message, setMessage] = useState<string | null>(null)
+  // The merchant app is on Play closed testing: nobody can install it until they are on the
+  // tester list and have the links, so adding someone is not the end of onboarding.
+  const [invitee, setInvitee] = useState<Invitee | null>(null)
 
   const load = useCallback(async () => {
     try {
@@ -79,9 +86,30 @@ export default function TeamPanel({ token, merchant, onChanged }: Props) {
           ...(draft.mobile.trim() ? { mobile_no: draft.mobile.trim() } : {}),
           role_cd: draft.role,
         }),
-      `${email} can now sign in to ${merchant.display_name} with Google. Their phone gets order alerts once they sign in to the merchant app.`,
+      `${email} can now sign in to ${merchant.display_name} with Google. Next, get them the app: see App access above. Their phone gets order alerts once they sign in.`,
     )
-    if (saved) setDraft(EMPTY_DRAFT)
+    if (saved) {
+      setInvitee({
+        userId: null,
+        firstName: draft.firstName.trim() || null,
+        emailAddress: email,
+        mobileNo: draft.mobile.trim() || null,
+      })
+      setDraft(EMPTY_DRAFT)
+    }
+  }
+
+  function toggleAppAccess(member: AdminMerchantMember) {
+    setInvitee((current) =>
+      current?.userId === member.user_id
+        ? null
+        : {
+            userId: member.user_id,
+            firstName: member.first_name ?? member.display_name.split(' ')[0] ?? null,
+            emailAddress: member.email_address,
+            mobileNo: member.mobile_no,
+          },
+    )
   }
 
   function remove(member: AdminMerchantMember) {
@@ -186,6 +214,16 @@ export default function TeamPanel({ token, merchant, onChanged }: Props) {
                 {formatSeen(member.last_login_at)}
               </span>
               <span role="cell" className="team-actions">
+                <button
+                  className={`ghost-button merchant-icon-button ${invitee?.userId === member.user_id ? 'is-active' : ''}`}
+                  type="button"
+                  aria-label={`App download steps for ${member.display_name}`}
+                  title="App download steps and invitation"
+                  aria-pressed={invitee?.userId === member.user_id}
+                  onClick={() => toggleAppAccess(member)}
+                >
+                  <Smartphone size={14} />
+                </button>
                 {!member.is_primary ? (
                   <>
                     <button
@@ -222,6 +260,26 @@ export default function TeamPanel({ token, merchant, onChanged }: Props) {
               </span>
             </div>
           ))}
+        </div>
+      ) : null}
+
+      {invitee ? (
+        <div className="team-app-access">
+          <div className="team-app-access-head">
+            <span className="muted-line">
+              App access for {invitee.firstName ?? invitee.emailAddress ?? 'this person'}
+              {invitee.emailAddress && invitee.firstName ? ` (${invitee.emailAddress})` : ''}
+            </span>
+            <button className="ghost-button merchant-icon-button" type="button" aria-label="Close app access" onClick={() => setInvitee(null)}>
+              <X size={14} />
+            </button>
+          </div>
+          <AppAccessPanel
+            app="merchant"
+            firstName={invitee.firstName}
+            emailAddress={invitee.emailAddress}
+            mobileNo={invitee.mobileNo}
+          />
         </div>
       ) : null}
 

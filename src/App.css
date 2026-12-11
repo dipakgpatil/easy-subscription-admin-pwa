@@ -3415,7 +3415,7 @@ label {
 }
 
 .menu-row.team-row {
-  grid-template-columns: minmax(0, 1fr) 120px 120px 170px 80px;
+  grid-template-columns: minmax(0, 1fr) 120px 120px 170px 124px;
 }
 
 .team-primary {
@@ -3429,9 +3429,14 @@ label {
   gap: 0.25rem;
 }
 
+.team-actions .is-active {
+  border-color: var(--accent, currentColor);
+  background: rgba(0, 0, 0, 0.06);
+}
+
 @media (max-width: 760px) {
   .menu-row.team-row {
-    grid-template-columns: minmax(0, 1fr) 100px 80px;
+    grid-template-columns: minmax(0, 1fr) 100px 124px;
   }
 
   .menu-row.team-row > span:nth-child(3),
@@ -4778,4 +4783,16 @@ label {
   display: grid;
   gap: 0.25rem;
   line-height: 1.5;
+}
+
+.team-app-access {
+  margin: 1rem 0;
+}
+
+.team-app-access-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.4rem;
 }
