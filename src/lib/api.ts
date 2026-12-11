@@ -1,4 +1,8 @@
 import type {
+  AdminPaymentView,
+  CancelOrderResponse,
+  PaymentExceptionsResult,
+  RefundView,
   AdminDashboard,
   AdminOrderHistory,
   AdminCatalogProduct,
@@ -1393,4 +1397,42 @@ export async function downloadOrderInvoicePdf(token: string, orderNo: number): P
 
 export async function getOrderAccounting(token: string, orderNo: number): Promise<AdminOrderAccounting> {
   return request<AdminOrderAccounting>(`/admin/accounting/orders/${orderNo}`, { token })
+}
+
+export async function cancelOrder(
+  token: string,
+  orderNo: number,
+  payload: { reasonCd?: string; note?: string },
+): Promise<CancelOrderResponse> {
+  return request<CancelOrderResponse>(`/admin/orders/${orderNo}/cancel`, {
+    method: 'POST',
+    token,
+    body: { reason_cd: payload.reasonCd, note: payload.note },
+  })
+}
+
+export async function getPayment(token: string, paymentId: number): Promise<AdminPaymentView> {
+  return request<AdminPaymentView>(`/admin/payments/${paymentId}`, { token })
+}
+
+export async function getPaymentExceptions(token: string): Promise<PaymentExceptionsResult> {
+  return request<PaymentExceptionsResult>('/admin/payments/exceptions', { token })
+}
+
+export async function refundPayment(
+  token: string,
+  paymentId: number,
+  payload: { amount?: string; includeWallet: boolean; reasonCd: string; note?: string; idempotencyKey?: string },
+): Promise<RefundView> {
+  return request<RefundView>(`/admin/payments/${paymentId}/refunds`, {
+    method: 'POST',
+    token,
+    body: {
+      amount: payload.amount,
+      include_wallet: payload.includeWallet,
+      reason_cd: payload.reasonCd,
+      note: payload.note,
+      idempotency_key: payload.idempotencyKey,
+    },
+  })
 }

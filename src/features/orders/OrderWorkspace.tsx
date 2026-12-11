@@ -17,6 +17,9 @@ import type { AdminOrderDetail, AdminRiderListItem } from '../../lib/types'
 import { badgeTone, formatMoney } from '../../lib/format'
 import { ContactAction } from '../../lib/ContactAction'
 import { ActivitySection, CustomerSection, DeliverySection, KitchensSection, OverviewSection } from './OrderSections'
+import CancelOrderControl from './CancelOrderControl'
+import { describeCancellation } from './cancelText'
+import PaymentPanel from './PaymentPanel'
 import { formatTime, isFinished, issueLabel, kitchenCount, orderAge, stageLabel, type OrderSection } from './orderUtils'
 
 type Props = {
@@ -182,6 +185,16 @@ export default function OrderWorkspace({ token, orderNo, onBack, onChanged, onSe
         <div className="order-ws-contacts">
           {order.customer.mobile_no ? <ContactAction label="customer" mobileNo={order.customer.mobile_no} /> : null}
           {rider?.mobile_no ? <ContactAction label="rider" mobileNo={rider.mobile_no} /> : null}
+          <CancelOrderControl
+            token={token}
+            orderNo={order.order_no}
+            orderStatus={order.order_status}
+            onCancelled={(result) => {
+              setMessage(describeCancellation(result))
+              void load()
+              onChanged()
+            }}
+          />
         </div>
         <nav className="ws-tabs order-ws-sections" aria-label="Order sections">
           {SECTIONS.map(({ key, label, icon: Icon }) => (
@@ -208,7 +221,12 @@ export default function OrderWorkspace({ token, orderNo, onBack, onChanged, onSe
       {section === 'delivery' ? (
         <DeliverySection order={order} riders={riders} busy={busy} onAssign={(riderUid) => void assignRider(riderUid)} />
       ) : null}
-      {section === 'customer' ? <CustomerSection order={order} onSearchCustomer={onSearchCustomer} /> : null}
+      {section === 'customer' ? (
+        <>
+          <CustomerSection order={order} onSearchCustomer={onSearchCustomer} />
+          {order.payment.payment_id ? <PaymentPanel token={token} paymentId={order.payment.payment_id} onChanged={() => void load()} /> : null}
+        </>
+      ) : null}
       {section === 'activity' ? <ActivitySection token={token} orderNo={order.order_no} /> : null}
     </section>
   )

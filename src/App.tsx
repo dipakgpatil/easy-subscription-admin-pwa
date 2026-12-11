@@ -11,6 +11,7 @@ import {
 import './App.css'
 import ObservabilityView from './features/observability/ObservabilityView'
 import DispatchView from './features/dispatch/DispatchView'
+import PaymentsView from './features/payments/PaymentsView'
 import AdministratorsView from './features/administrators/AdministratorsView'
 import RidersView from './features/riders/RidersView'
 import ComplianceView from './features/compliance/ComplianceView'
@@ -70,7 +71,7 @@ import type {
   AdminWalletCreditResponse,
 } from './lib/types'
 
-type ViewTab = 'overview' | 'merchants' | 'catalog' | 'orders' | 'history' | 'riders' | 'compliance' | 'payouts' | 'referrals' | 'dispatch' | 'search' | 'operations' | 'errors' | 'security' | 'administrators'
+type ViewTab = 'overview' | 'merchants' | 'catalog' | 'orders' | 'history' | 'riders' | 'compliance' | 'payouts' | 'referrals' | 'dispatch' | 'search' | 'operations' | 'errors' | 'security' | 'administrators' | 'payments'
 type LoginMode = 'google' | 'otp'
 
 type CatalogProductDraft = {
@@ -123,7 +124,7 @@ function App() {
   const [mcpConnect, setMcpConnect] = useState(() => takePendingMcpConnect())
   const [activeTab, setActiveTab] = useState<ViewTab>(() => {
     const stored = readActiveTab()
-    if (stored === 'overview' || stored === 'merchants' || stored === 'catalog' || stored === 'orders' || stored === 'history' || stored === 'riders' || stored === 'compliance' || stored === 'payouts' || stored === 'referrals' || stored === 'dispatch' || stored === 'search' || stored === 'operations' || stored === 'errors' || stored === 'security' || stored === 'administrators') {
+    if (stored === 'overview' || stored === 'merchants' || stored === 'catalog' || stored === 'orders' || stored === 'history' || stored === 'riders' || stored === 'compliance' || stored === 'payouts' || stored === 'referrals' || stored === 'dispatch' || stored === 'search' || stored === 'operations' || stored === 'errors' || stored === 'security' || stored === 'administrators' || stored === 'payments') {
       return stored
     }
     return 'overview'
@@ -301,7 +302,7 @@ function App() {
     if (!session) {
       return false
     }
-    if (activeTab === 'merchants' || activeTab === 'riders' || activeTab === 'errors' || activeTab === 'security' || activeTab === 'dispatch' || activeTab === 'search' || activeTab === 'operations' || activeTab === 'administrators') {
+    if (activeTab === 'merchants' || activeTab === 'riders' || activeTab === 'errors' || activeTab === 'security' || activeTab === 'dispatch' || activeTab === 'search' || activeTab === 'operations' || activeTab === 'administrators' || activeTab === 'payments') {
       return false
     }
     setLastError(null)
@@ -881,6 +882,7 @@ function App() {
             ['payouts', 'Payouts'],
             ['referrals', 'Referrals'],
             ['dispatch', 'Dispatch'],
+            ['payments', 'Payments'],
             ['search', 'Search demand'],
             ['errors', 'Errors'],
             ['security', 'Security'],
@@ -925,6 +927,7 @@ function App() {
               {activeTab === 'payouts' && 'Merchant payout desk'}
               {activeTab === 'referrals' && 'Referral campaign desk'}
               {activeTab === 'dispatch' && 'Delivery dispatch watch'}
+              {activeTab === 'payments' && 'Payments and refunds'}
               {activeTab === 'errors' && 'Application error ledger'}
               {activeTab === 'security' && 'Security and login activity'}
               {activeTab === 'search' && 'Customer search demand'}
@@ -958,7 +961,7 @@ function App() {
               {streamStatus === 'live' ? <Wifi aria-hidden="true" /> : <WifiOff aria-hidden="true" />}
               {streamStatus === 'live' ? 'Live' : streamStatus === 'connecting' ? 'Connecting…' : 'Reconnecting…'}
             </span>
-            {activeTab !== 'merchants' && activeTab !== 'errors' && activeTab !== 'security' && activeTab !== 'dispatch' && activeTab !== 'search' && activeTab !== 'operations' && activeTab !== 'administrators' ? (
+            {activeTab !== 'merchants' && activeTab !== 'errors' && activeTab !== 'security' && activeTab !== 'dispatch' && activeTab !== 'search' && activeTab !== 'operations' && activeTab !== 'administrators' && activeTab !== 'payments' ? (
               <button className="ghost-button refresh-button" onClick={() => void handleManualRefresh()} disabled={isRefreshing}>
                 <RefreshCw className={isRefreshing ? 'is-spinning' : undefined} aria-hidden="true" />
                 {isRefreshing ? 'Refreshing' : 'Refresh'}
@@ -1192,6 +1195,10 @@ function App() {
 
         {activeTab === 'dispatch' ? (
           <DispatchView token={session.access_token} />
+        ) : null}
+
+        {activeTab === 'payments' ? (
+          <PaymentsView token={session.access_token} />
         ) : null}
 
         {activeTab === 'search' ? (

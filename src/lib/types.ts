@@ -125,6 +125,7 @@ export type AdminDelivery = {
 }
 
 export type AdminPaymentSummary = {
+  payment_id?: number | null
   payment_status: string | null
   payment_amount: string | null
   payment_method_type: string | null
@@ -909,3 +910,77 @@ export type AccountingSnapshot = Record<string, unknown>
 export type AdminOrderAccounting =
   | { order_no: number; status: 'RECORDED'; snapshot: AccountingSnapshot }
   | { order_no: number; status: 'LEGACY_UNAVAILABLE'; snapshot: null }
+
+/** Payment ledger (admin). Amounts are rupee strings except attempt.amount_minor (paise). */
+export interface PaymentAttemptView {
+  id: number
+  provider: string
+  state_cd: string
+  amount_minor: number
+  currency: string
+  provider_order_id: string | null
+  provider_payment_id: string | null
+  order_no: number | null
+  client_confirmed_at: string | null
+  captured_at: string | null
+  failed_at: string | null
+  expires_at: string | null
+  failure_code: string | null
+  failure_reason: string | null
+}
+
+export interface RefundView {
+  id: number
+  payment_id: number
+  order_no: number | null
+  provider: string
+  amount: string
+  wallet_amount: string
+  reason_cd: string
+  note: string | null
+  state_cd: string
+  provider_refund_id: string | null
+  requested_at: string | null
+  completed_at: string | null
+  failure_reason: string | null
+}
+
+export interface AdminPaymentView {
+  payment_id: number
+  user_id: number
+  order_no: number | null
+  payment_status: string
+  payment_type: string
+  payment_method_type: string | null
+  gross_amount: string | null
+  wallet_amount_used: string
+  payment_amount: string
+  payment_date: string | null
+  attempts: PaymentAttemptView[]
+  refunds: RefundView[]
+  refundable_amount: string
+}
+
+export interface PaymentExceptionView {
+  kind: string
+  reference: string
+  payment_id: number | null
+  order_no: number | null
+  since: string | null
+  detail: string
+}
+
+export interface PaymentExceptionsResult {
+  items: PaymentExceptionView[]
+  total: number
+}
+
+export interface CancelOrderResponse {
+  order_no: number
+  status_cd: string
+  cancelled_at: string
+  reason_cd: string
+  rider_released: boolean
+  kitchen_notified: boolean
+  refund: RefundView | null
+}
