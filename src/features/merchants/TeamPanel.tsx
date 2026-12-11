@@ -113,7 +113,8 @@ export default function TeamPanel({ token, merchant, onChanged }: Props) {
       </div>
       <p className="muted-line">
         Each person signs in to the merchant app with their own Google email. New-order alerts ring on every
-        member&apos;s phone until someone accepts. {ROLE_HELP}
+        member&apos;s phone until someone accepts or the alert times out (five minutes by default); the order
+        stays in the queue. {ROLE_HELP}
       </p>
 
       {members === null && !error ? (

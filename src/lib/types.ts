@@ -557,6 +557,9 @@ export type DispatchIncident = {
   last_notified_at: string | null
   acknowledged_at: string | null
   resolved_at: string | null
+  resolution_note?: string | null
+  /** Nothing clears it by itself (a kitchen declined the order): resolve it once followed up. */
+  needs_manual_resolution?: boolean
 }
 
 export type DispatchIncidentResult = {

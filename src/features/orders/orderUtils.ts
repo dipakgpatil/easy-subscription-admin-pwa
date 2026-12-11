@@ -43,6 +43,12 @@ export const ISSUES: Record<string, { label: string; hint: string; section: Orde
     section: 'customer',
     action: 'Review payment',
   },
+  KITCHEN_DECLINED: {
+    label: 'Declined by kitchen',
+    hint: 'Cancelled. Call the customer, refund them if they paid, and settle any rider who was on the way; then resolve it under Dispatch.',
+    section: 'customer',
+    action: 'Contact customer',
+  },
 }
 
 export function issueLabel(flag: string): string {

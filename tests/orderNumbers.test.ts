@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { incidentDetail, incidentTitle } from '../src/features/dispatch/incidentText.ts'
+import { followUpSteps, incidentDetail, incidentTitle, isDeclineIncident } from '../src/features/dispatch/incidentText.ts'
 import { kitchenCount, kitchenPart, kitchenTicket } from '../src/features/orders/orderUtils.ts'
 
 test('a kitchen ticket never reads as a second order number', () => {
@@ -41,4 +41,40 @@ test('other incidents keep their own title and unknown details', () => {
   assert.equal(incidentTitle(incident), 'No rider accepted delivery #177')
   assert.equal(incidentDetail(incident), 'attempts: 3')
   assert.equal(incidentDetail({ ...incident, details: null }), '')
+})
+
+test('a declined order reads as a follow-up: reason, refund and rider', () => {
+  const incident = {
+    incident_type: 'KITCHEN_DECLINED:178',
+    parent_wo_no: 177,
+    title: 'Easy Kitchen House declined order #177. Cancelled, needs follow-up',
+    details: {
+      parent_wo_no: 177,
+      merchant_wo_no: 178,
+      merchant_name: 'Easy Kitchen House',
+      reason: 'Item not available',
+      note: 'Paneer ran out',
+      declined_by: 'Priya Shah',
+      acted_by_admin: false,
+      payment_method: 'UPI',
+      paid_amount: '240.00',
+      wallet_amount: '0.00',
+      refund_due: true,
+      riders: ['Ravi Rider'],
+      follow_up: ['Call the customer.', 'Refund the customer: ₹240.00 paid.', 'Tell Ravi Rider the order is off.'],
+    },
+  }
+  assert.equal(isDeclineIncident(incident), true)
+  assert.equal(incidentTitle(incident), 'Easy Kitchen House declined order #177')
+  assert.equal(
+    incidentDetail(incident),
+    'Reason: Item not available ("Paneer ran out") | Declined by Priya Shah | Refund due: ₹240.00 (UPI) | Rider to settle: Ravi Rider',
+  )
+  assert.equal(followUpSteps(incident).length, 3)
+  assert.doesNotMatch(`${incidentTitle(incident)} ${incidentDetail(incident)}`, /#178/)
+
+  const cash = { ...incident, details: { ...incident.details, refund_due: false, paid_amount: '0.00', riders: [], acted_by_admin: true } }
+  assert.equal(incidentDetail(cash), 'Reason: Item not available ("Paneer ran out") | Declined by Priya Shah acting as the kitchen | No refund due: nothing was paid')
+  assert.equal(isDeclineIncident({ incident_type: 'NO_RIDER_ACCEPTED' }), false)
+  assert.deepEqual(followUpSteps({ details: null }), [])
 })

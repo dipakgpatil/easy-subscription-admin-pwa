@@ -142,6 +142,14 @@ settlements; show it only as `kitchenTicket()` ("Kitchen ticket 178", never with
 `GET /admin/orders/{n}` accept either number and return the customer's order. Merchant payout rows
 carry both (`order_no` to show, `wo_no` to settle).
 
+A kitchen can decline an order ("Can't make it"). The backend cancels the whole customer order,
+flags it `KITCHEN_DECLINED` (so it sits in Needs attention), and opens a `KITCHEN_DECLINED:{wo_no}`
+dispatch incident that pages admins until acknowledged. `DispatchView` shows the reason, who
+declined, whether a refund is due and which rider to settle, plus the backend's follow-up steps.
+Nothing closes that incident by itself: once the customer is called, refunded and the rider
+settled, an operator presses "Mark followed up" (`POST /admin/dispatch/incidents/{id}/resolve`
+with a note). The refund itself is still done by hand; the decline path never moves money.
+
 ## Live updates (`src/lib/liveEvents.ts`)
 
 `connectAdminOrderStream` reads `order.created`, `order.updated` and `rider.updated` from
