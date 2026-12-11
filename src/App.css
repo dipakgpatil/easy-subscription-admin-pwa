@@ -4695,3 +4695,53 @@ label {
     position: static;
   }
 }
+
+/* App access: getting a new rider or kitchen member into the partner app. */
+.app-access-panel h3 {
+  margin: 0.2rem 0 0.8rem;
+}
+
+.app-access-steps {
+  display: grid;
+  gap: 0.6rem;
+  margin: 0 0 1rem;
+  padding-left: 1.2rem;
+  line-height: 1.5;
+}
+
+.app-access-steps a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  white-space: nowrap;
+}
+
+.app-access-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.app-access-actions a.primary-button {
+  text-decoration: none;
+}
+
+.app-access-preview {
+  margin-top: 1rem;
+}
+
+.app-access-preview summary {
+  cursor: pointer;
+  color: var(--ink-soft);
+}
+
+.app-access-preview pre {
+  margin: 0.6rem 0 0;
+  padding: 0.8rem;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  white-space: pre-wrap;
+  word-break: break-word;
+  font: inherit;
+  font-size: 0.9rem;
+}

@@ -4,7 +4,7 @@ import { Bike, ChevronRight, LoaderCircle, MapPin, Plus, RefreshCw, Search } fro
 import { getRiders, listServiceZones, provisionRider } from '../../lib/api'
 import { useLiveEvent } from '../../lib/liveEvents'
 import type { AdminRiderListItem, AdminServiceZone } from '../../lib/types'
-import RiderWorkspace from './RiderWorkspace'
+import RiderWorkspace, { type RiderSection } from './RiderWorkspace'
 import { locationIsFresh, riderBucket, seenAgo, vehicleLabel, VEHICLES, zoneName, type RiderFilter } from './riderUtils'
 
 type Props = {
@@ -58,6 +58,7 @@ export default function RidersView({ token, onOpenOrder }: Props) {
   const [filter, setFilter] = useState<RiderFilter>('ALL')
   const [query, setQuery] = useState('')
   const [selectedUid, setSelectedUid] = useState<number | null>(null)
+  const [openOn, setOpenOn] = useState<RiderSection | undefined>(undefined)
   const [creating, setCreating] = useState(false)
   const [draft, setDraft] = useState<Draft>(EMPTY_DRAFT)
   const [busy, setBusy] = useState(false)
@@ -170,6 +171,7 @@ export default function RidersView({ token, onOpenOrder }: Props) {
       setDraft(EMPTY_DRAFT)
       setCreating(false)
       await load()
+      setOpenOn('access')
       setSelectedUid(rider.rider_uid)
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Unable to create the rider.')
@@ -185,7 +187,11 @@ export default function RidersView({ token, onOpenOrder }: Props) {
         token={token}
         rider={selected}
         zones={zones}
-        onBack={() => setSelectedUid(null)}
+        onBack={() => {
+          setSelectedUid(null)
+          setOpenOn(undefined)
+        }}
+        initialSection={openOn}
         onChanged={() => void load()}
         onOpenOrder={onOpenOrder}
       />

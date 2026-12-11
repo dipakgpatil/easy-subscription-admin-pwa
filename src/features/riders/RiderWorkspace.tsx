@@ -1,15 +1,16 @@
 import { useEffect, useState } from 'react'
-import { ArrowLeft, ExternalLink, LayoutDashboard, LoaderCircle, Map as MapIcon, MapPin, Save, ShieldCheck, ShieldOff, UserRound, Wallet } from 'lucide-react'
+import { ArrowLeft, ExternalLink, LayoutDashboard, LoaderCircle, Map as MapIcon, MapPin, Save, ShieldCheck, ShieldOff, Smartphone, UserRound, Wallet } from 'lucide-react'
 
 import { searchOrders, updateRider, updateRiderStatus } from '../../lib/api'
 import { ContactAction } from '../../lib/ContactAction'
 import { badgeTone, formatMoney } from '../../lib/format'
 import type { AdminOrderListItem, AdminRiderListItem, AdminServiceZone } from '../../lib/types'
+import AppAccessPanel from '../onboarding/AppAccessPanel'
 import { formatTime } from '../orders/orderUtils'
 import RiderPayouts from './RiderPayouts'
 import { locationIsFresh, riderBucket, seenAgo, vehicleLabel, VEHICLES } from './riderUtils'
 
-type Section = 'overview' | 'payouts' | 'profile' | 'zones'
+export type RiderSection = 'overview' | 'payouts' | 'profile' | 'zones' | 'access'
 
 type Props = {
   token: string
@@ -18,14 +19,16 @@ type Props = {
   onBack: () => void
   onChanged: () => void
   onOpenOrder: (orderNo: number) => void
+  /** A rider created a moment ago opens on App access, the step that is left. */
+  initialSection?: RiderSection
 }
 
 const STATE_LABEL = { ONLINE: 'Online', BUSY: 'On delivery', OFFLINE: 'Offline', SUSPENDED: 'Suspended' } as const
 const STATE_TONE = { ONLINE: 'is-positive', BUSY: 'is-info', OFFLINE: 'is-neutral', SUSPENDED: 'is-danger' } as const
 
 /** One rider: live state on top, then profile and zones. */
-export default function RiderWorkspace({ token, rider, zones, onBack, onChanged, onOpenOrder }: Props) {
-  const [section, setSection] = useState<Section>('overview')
+export default function RiderWorkspace({ token, rider, zones, onBack, onChanged, onOpenOrder, initialSection }: Props) {
+  const [section, setSection] = useState<RiderSection>(initialSection ?? 'overview')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [message, setMessage] = useState<string | null>(null)
@@ -86,6 +89,7 @@ export default function RiderWorkspace({ token, rider, zones, onBack, onChanged,
             { key: 'payouts' as const, label: 'Payouts', icon: Wallet },
             { key: 'profile' as const, label: 'Profile', icon: UserRound },
             { key: 'zones' as const, label: 'Delivery zones', icon: MapIcon },
+            { key: 'access' as const, label: 'App access', icon: Smartphone },
           ].map(({ key, label, icon: Icon }) => (
             <button
               key={key}
@@ -106,6 +110,9 @@ export default function RiderWorkspace({ token, rider, zones, onBack, onChanged,
       {section === 'payouts' ? <RiderPayouts token={token} rider={rider} onSettled={onChanged} /> : null}
       {section === 'profile' ? <RiderProfileForm token={token} rider={rider} onSaved={onChanged} /> : null}
       {section === 'zones' ? <RiderZonesForm token={token} rider={rider} zones={zones} onSaved={onChanged} /> : null}
+      {section === 'access' ? (
+        <AppAccessPanel app="rider" firstName={rider.first_name} emailAddress={rider.email_address} mobileNo={rider.mobile_no} />
+      ) : null}
     </section>
   )
 }
