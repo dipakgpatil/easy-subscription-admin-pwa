@@ -985,6 +985,9 @@ export interface AdminPaymentView {
   payment_status: string
   payment_type: string
   payment_method_type: string | null
+  /** APP, CASH or PAY_LATER once a pay-on-delivery order was settled or handed over. */
+  settlement_cd?: string | null
+  pay_later_since?: string | null
   gross_amount: string | null
   wallet_amount_used: string
   payment_amount: string

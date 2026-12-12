@@ -16,6 +16,7 @@ const KIND_LABEL: Record<string, string> = {
   MANUAL_REFUND: 'Refund by hand',
   EVENT_ERROR: 'Provider event not applied',
   DEAD_OUTBOX: 'Retry gave up',
+  PAY_LATER_OVERDUE: 'Handed over unpaid',
 }
 
 function when(value: string | null | undefined): string {

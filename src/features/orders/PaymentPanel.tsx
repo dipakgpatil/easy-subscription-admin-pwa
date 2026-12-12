@@ -1,6 +1,13 @@
 import { useCallback, useEffect, useState } from 'react'
 import { LoaderCircle, RefreshCw } from 'lucide-react'
 
+/** How a pay-on-delivery order's money changed hands (app/payments/settlement.py). */
+const SETTLEMENT_LABEL: Record<string, string> = {
+  APP: 'paid in app',
+  CASH: 'cash to rider',
+  PAY_LATER: 'handed over unpaid',
+}
+
 import { getPayment, refundPayment } from '../../lib/api'
 import type { AdminPaymentView, RefundView } from '../../lib/types'
 import { badgeTone, formatMoney } from '../../lib/format'
@@ -108,7 +115,7 @@ export default function PaymentPanel({ token, paymentId, onChanged }: Props) {
       </p>
       <dl className="order-ws-facts">
         <div><dt>Status</dt><dd><span className={`badge ${badgeTone(payment.payment_status)}`}>{payment.payment_status}</span></dd></div>
-        <div><dt>Method</dt><dd>{(payment.payment_method_type ?? 'unknown').toLowerCase()}</dd></div>
+        <div><dt>Method</dt><dd>{(payment.payment_method_type ?? 'unknown').toLowerCase()}{payment.settlement_cd ? ` · ${SETTLEMENT_LABEL[payment.settlement_cd] ?? payment.settlement_cd.toLowerCase()}` : ''}</dd></div>
         <div><dt>Collected</dt><dd>{formatMoney(payment.payment_amount)}</dd></div>
         <div><dt>Wallet used</dt><dd>{formatMoney(payment.wallet_amount_used)}</dd></div>
         <div><dt>Refundable</dt><dd>{formatMoney(payment.refundable_amount)}</dd></div>
