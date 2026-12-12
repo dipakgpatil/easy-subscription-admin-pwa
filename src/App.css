@@ -3414,6 +3414,37 @@ label {
   grid-template-columns: minmax(0, 1fr) 110px 130px 110px 40px;
 }
 
+.menu-row.team-row {
+  grid-template-columns: minmax(0, 1fr) 120px 120px 170px 124px;
+}
+
+.team-primary {
+  margin-left: 0.5rem;
+  vertical-align: middle;
+}
+
+.team-actions {
+  display: inline-flex;
+  justify-content: flex-end;
+  gap: 0.25rem;
+}
+
+.team-actions .is-active {
+  border-color: var(--accent, currentColor);
+  background: rgba(0, 0, 0, 0.06);
+}
+
+@media (max-width: 760px) {
+  .menu-row.team-row {
+    grid-template-columns: minmax(0, 1fr) 100px 124px;
+  }
+
+  .menu-row.team-row > span:nth-child(3),
+  .menu-row.team-row > span:nth-child(4) {
+    display: none;
+  }
+}
+
 .resale-loss {
   color: var(--danger, #b42318);
   font-weight: 700;
@@ -4744,4 +4775,24 @@ label {
   word-break: break-word;
   font: inherit;
   font-size: 0.9rem;
+}
+
+.follow-up-steps {
+  margin: 0.4rem 0 0.6rem;
+  padding-left: 1.3rem;
+  display: grid;
+  gap: 0.25rem;
+  line-height: 1.5;
+}
+
+.team-app-access {
+  margin: 1rem 0;
+}
+
+.team-app-access-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.4rem;
 }

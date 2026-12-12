@@ -51,6 +51,7 @@ export function badgeTone(status: string | null | undefined): string {
       return 'is-neutral'
     case 'ESCALATED':
     case 'DELAY_RISK':
+    case 'KITCHEN_DECLINED':
     case 'FAILED':
     case 'CANCELLED':
       return 'is-danger'

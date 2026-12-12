@@ -178,6 +178,7 @@ export default function ProfilePanel({ token, merchant, onSaved }: Props) {
           <h2>Kitchen and owner</h2>
         </div>
       </div>
+      <p className="muted-line">These are the kitchen&apos;s primary login and contact. Give more people access from the Team tab.</p>
       <div className="merchant-form-grid">
         <label>Kitchen name<input {...field('displayName')} required maxLength={160} /></label>
         <label>
@@ -191,7 +192,10 @@ export default function ProfilePanel({ token, merchant, onSaved }: Props) {
         <label>Owner first name<input {...field('firstName')} required maxLength={80} /></label>
         <label>Owner last name<input {...field('lastName')} maxLength={80} /></label>
         <label>Mobile<input {...field('mobileNo')} inputMode="tel" maxLength={12} /></label>
-        <label>Google email (sign-in)<input {...field('emailAddress')} type="email" required maxLength={50} /></label>
+        <label>
+          Primary Google email (sign-in)
+          <input {...field('emailAddress')} type="email" required maxLength={50} />
+        </label>
         <label>
           New password (blank keeps current)
           <input {...field('password')} type="password" autoComplete="new-password" minLength={12} maxLength={128} />
