@@ -55,6 +55,8 @@ The app defaults to `https://easy-subscription-python-api-production.up.railway.
 - `/admin/referrals/wallet-credit`
 - `/admin/observability/summary`
 - `/admin/observability/events`
+- `/admin/support/summary`, `/admin/support/tickets`, `/admin/support/tickets/{id}` with `/messages`,
+  `/close` and `/reopen`, `/admin/support/settings`
 - `/telemetry/client-errors`
 
 ## Local Commands
@@ -154,6 +156,33 @@ declined, whether a refund is due and which rider to settle, plus the backend's 
 Nothing closes that incident by itself: once the customer is called, refunded and the rider
 settled, an operator presses "Mark followed up" (`POST /admin/dispatch/incidents/{id}/resolve`
 with a note). The refund itself is still done by hand; the decline path never moves money.
+
+## Support tickets (`src/features/support/`)
+
+Customers raise complaints from Help & support in the customer app; this tab is where staff answer
+and close them. There is no email or push for a new ticket, so the screen and the navigation count
+are how one is noticed.
+
+- `SupportView` is a queue like Orders: tabs **Open** (everything not closed), **Needs reply**,
+  **Closed** and **All** with counts, and one search box (ticket number, order #, customer, phone,
+  email), all resolved by `GET /admin/support/tickets`. Rows come back with the customers waiting
+  longest on top and show ticket, customer, complaint type with the latest message, the customer's
+  order number and status ("Needs reply", "Replied", "Closed", plus "Overdue" when nobody has replied
+  inside the hours the app promises). It reloads every 30 s while visible.
+- `TicketWorkspace` shows one ticket: customer with a call button, complaint, how long they have
+  waited and the first-reply deadline, the linked order (opens it in Orders, where refunds are made),
+  the conversation, a reply box, and **Close ticket**, which needs a resolution note. The customer
+  reads both the reply and the note. A closed ticket shows **Reopen ticket** for a wrong close or a
+  customer who has come back; only this dashboard (and the MCP tools) can close or reopen. It re-reads
+  the ticket every 30 s so a customer's follow-up appears while it is open.
+- `SupportContactsPanel` (under the queue) edits the two phone numbers and the call hours the app's
+  Help & support screen shows (`GET`/`PUT /admin/support/settings`). With no number saved the app
+  hides its call section. The form checks numbers with the same rule as the backend
+  (`supportUtils.phoneProblem`).
+- The **Support** navigation pill carries the number of tickets waiting for a reply, from
+  `GET /admin/support/summary`, polled every 60 s while the tab is visible and refreshed after a reply,
+  close or reopen.
+- `npm test` covers the wait, deadline and phone helpers (`tests/supportTickets.test.ts`).
 
 ## Live updates (`src/lib/liveEvents.ts`)
 

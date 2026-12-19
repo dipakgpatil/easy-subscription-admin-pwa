@@ -4796,3 +4796,209 @@ label {
   gap: 0.5rem;
   margin-bottom: 0.4rem;
 }
+
+/* Support tickets */
+.nav-count {
+  margin-left: auto;
+  min-width: 1.35rem;
+  padding: 0.05rem 0.4rem;
+  border-radius: 999px;
+  background: var(--primary);
+  color: #fff;
+  font-size: 0.72rem;
+  font-weight: 800;
+  line-height: 1.25rem;
+  text-align: center;
+}
+
+.sidebar .nav-pill {
+  position: relative;
+}
+
+.sidebar-is-collapsed .nav-count {
+  position: absolute;
+  top: 0.15rem;
+  right: 0.15rem;
+  margin-left: 0;
+  min-width: 1.05rem;
+  padding: 0 0.25rem;
+  font-size: 0.62rem;
+  line-height: 1.05rem;
+}
+
+.support-row {
+  grid-template-columns: 170px minmax(0, 1fr) minmax(0, 1.7fr) 90px minmax(0, 0.9fr);
+}
+
+.support-overdue-note {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0;
+  color: #9c2d12;
+  font-size: 0.86rem;
+  font-weight: 600;
+}
+
+.support-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 1rem;
+  margin: 0;
+}
+
+.support-facts dt {
+  color: var(--ink-soft);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.support-facts dd {
+  display: grid;
+  justify-items: start;
+  gap: 0.25rem;
+  margin: 0.3rem 0 0;
+  min-width: 0;
+}
+
+.support-thread {
+  display: grid;
+  gap: 0.75rem;
+  margin-top: 0.75rem;
+}
+
+.support-message {
+  display: grid;
+  gap: 0.3rem;
+  max-width: min(680px, 88%);
+  padding: 0.7rem 0.9rem;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--card-strong);
+}
+
+.support-message p {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.support-message.is-staff {
+  justify-self: end;
+  border-color: rgba(13, 35, 31, 0.18);
+  background: #eef6f1;
+}
+
+.support-message.is-closing {
+  justify-self: stretch;
+  max-width: none;
+  border-style: dashed;
+  background: rgba(13, 35, 31, 0.04);
+}
+
+.support-message-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  color: var(--ink-soft);
+  font-size: 0.76rem;
+  font-weight: 600;
+}
+
+.support-event {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 0.8rem;
+  text-align: center;
+}
+
+.support-actions {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.support-field textarea {
+  width: 100%;
+  resize: vertical;
+}
+
+.support-action-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.support-action-row .primary-button,
+.support-action-row .ghost-button,
+.support-action-row .danger-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.6rem 1rem;
+  border: 0;
+  border-radius: 999px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.support-action-row button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.support-close-box {
+  display: grid;
+  gap: 0.6rem;
+  padding: 0.9rem;
+  border: 1px solid rgba(255, 90, 54, 0.28);
+  border-radius: 14px;
+  background: rgba(255, 90, 54, 0.05);
+}
+
+.support-close-box p {
+  margin: 0;
+}
+
+.support-contacts-form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  align-items: start;
+  gap: 0.75rem;
+  margin: 0.85rem 0;
+}
+
+.support-contacts-form label {
+  display: grid;
+  gap: 0.3rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.support-contacts-form .primary-button {
+  align-self: end;
+  justify-self: start;
+  padding: 0.65rem 1.4rem;
+}
+
+.support-field-error {
+  color: #9c2d12;
+  font-weight: 600;
+}
+
+@media (max-width: 900px) {
+  /* Ticket and customer on one line, the complaint and status on the next; the order number is in the ticket. */
+  .support-row {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .support-row > :nth-child(3) {
+    display: grid;
+  }
+
+  .support-message {
+    max-width: 100%;
+  }
+}

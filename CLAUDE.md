@@ -21,5 +21,9 @@ npm run lint
 - Newer screens live in `src/features/<name>/<Name>View.tsx` and fetch their own data; only older tabs
   go through the shared dashboard loader in `App.tsx`. Adding a tab means updating the `ViewTab` union,
   the stored-tab guard, the loader exclusion list, the nav pill list, and the render block.
+- Support tickets are at `src/features/support/` (`SupportView`, `TicketWorkspace`,
+  `SupportContactsPanel`); the backend contract is `app/api/routes/support.py`. The reply and the
+  closing note are read by the customer, so label them that way, and never render ticket text into
+  telemetry. New tickets arrive by polling only (list every 30 s, navigation count every 60 s).
 - Search demand is at `src/features/search/SearchDemandView.tsx`; see
   `easy-subscription-python-api/SEARCH_DEMAND.md` for what the numbers mean.

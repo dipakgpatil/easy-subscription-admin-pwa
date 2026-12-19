@@ -1020,3 +1020,101 @@ export interface CancelOrderResponse {
   kitchen_notified: boolean
   refund: RefundView | null
 }
+
+/** OPEN waits for a Cravix reply, ANSWERED waits for the customer (or to be closed), CLOSED is final for the customer. */
+export type SupportTicketStatus = 'OPEN' | 'ANSWERED' | 'CLOSED'
+export type SupportTicketFilter = 'ACTIVE' | 'OPEN' | 'ANSWERED' | 'CLOSED' | 'ALL'
+
+export interface SupportPhone {
+  display: string
+  dial: string
+}
+
+export interface AdminSupportCustomer {
+  user_id: number
+  name: string | null
+  mobile_no: string | null
+  email_address: string | null
+}
+
+export interface AdminSupportCounts {
+  open: number
+  answered: number
+  closed: number
+  /** OPEN with no first reply inside the promised hours. */
+  overdue: number
+}
+
+export interface AdminSupportTicketListItem {
+  id: number
+  reference: string
+  status: SupportTicketStatus
+  complaint_type: string
+  complaint_type_label: string
+  /** The customer's order number, never a kitchen ticket. */
+  order_no: number | null
+  customer: AdminSupportCustomer
+  created_at: string | null
+  last_message_at: string | null
+  awaiting_reply_since: string | null
+  first_staff_reply_at: string | null
+  response_due_at: string | null
+  response_overdue: boolean
+  closed_at: string | null
+  message_count: number
+  preview: string
+}
+
+export interface AdminSupportTicketList {
+  total: number
+  page: number
+  pageSize: number
+  counts: AdminSupportCounts
+  items: AdminSupportTicketListItem[]
+}
+
+export interface AdminSupportMessage {
+  id: number
+  author: 'CUSTOMER' | 'CRAVIX'
+  /** CLOSED carries the resolution note; REOPENED has no text. */
+  kind: 'MESSAGE' | 'CLOSED' | 'REOPENED'
+  body: string
+  created_at: string | null
+  author_name: string | null
+}
+
+export interface AdminSupportOrder {
+  order_no: number
+  order_status: string
+  placed_at: string | null
+  payment_id: number | null
+  payment_status: string | null
+  payment_method_type: string | null
+  payment_amount: string | null
+}
+
+export interface AdminSupportTicketDetail extends AdminSupportTicketListItem {
+  messages: AdminSupportMessage[]
+  order: AdminSupportOrder | null
+  resolution_note: string | null
+  closed_by: string | null
+}
+
+export interface AdminSupportSettings {
+  phone_primary: string | null
+  phone_secondary: string | null
+  call_hours: string | null
+  /** What the customer app shows right now. */
+  phones: SupportPhone[]
+  updated_at: string | null
+  updated_by: string | null
+  tickets_enabled: boolean
+  first_response_hours: number
+  resolution_days: number
+}
+
+export interface SupportSettingsInput {
+  phone_primary: string | null
+  phone_secondary: string | null
+  call_hours: string | null
+}

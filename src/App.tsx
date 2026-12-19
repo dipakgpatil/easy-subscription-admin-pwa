@@ -12,6 +12,7 @@ import './App.css'
 import ObservabilityView from './features/observability/ObservabilityView'
 import DispatchView from './features/dispatch/DispatchView'
 import PaymentsView from './features/payments/PaymentsView'
+import SupportView from './features/support/SupportView'
 import AdministratorsView from './features/administrators/AdministratorsView'
 import RidersView from './features/riders/RidersView'
 import ComplianceView from './features/compliance/ComplianceView'
@@ -38,6 +39,7 @@ import {
   getReferralAnalytics,
   getReferralConfig,
   getReferralList,
+  getSupportSummary,
   listProductSubmissions,
   loginAdminWithMockGoogleProfile,
   rejectProductSubmission,
@@ -67,12 +69,15 @@ import type {
   AdminReferralConfig,
   AdminReferralListResult,
   AdminSession,
+  AdminSupportCounts,
   AdminProductSubmission,
   AdminWalletCreditResponse,
 } from './lib/types'
 
-type ViewTab = 'overview' | 'merchants' | 'catalog' | 'orders' | 'history' | 'riders' | 'compliance' | 'payouts' | 'referrals' | 'dispatch' | 'search' | 'operations' | 'errors' | 'security' | 'administrators' | 'payments'
+type ViewTab = 'overview' | 'merchants' | 'catalog' | 'orders' | 'history' | 'riders' | 'compliance' | 'payouts' | 'referrals' | 'dispatch' | 'search' | 'operations' | 'errors' | 'security' | 'administrators' | 'payments' | 'support'
 type LoginMode = 'google' | 'otp'
+
+const SUPPORT_BADGE_POLL_MS = 60_000
 
 type CatalogProductDraft = {
   productCode: string
@@ -124,7 +129,7 @@ function App() {
   const [mcpConnect, setMcpConnect] = useState(() => takePendingMcpConnect())
   const [activeTab, setActiveTab] = useState<ViewTab>(() => {
     const stored = readActiveTab()
-    if (stored === 'overview' || stored === 'merchants' || stored === 'catalog' || stored === 'orders' || stored === 'history' || stored === 'riders' || stored === 'compliance' || stored === 'payouts' || stored === 'referrals' || stored === 'dispatch' || stored === 'search' || stored === 'operations' || stored === 'errors' || stored === 'security' || stored === 'administrators' || stored === 'payments') {
+    if (stored === 'overview' || stored === 'merchants' || stored === 'catalog' || stored === 'orders' || stored === 'history' || stored === 'riders' || stored === 'compliance' || stored === 'payouts' || stored === 'referrals' || stored === 'dispatch' || stored === 'search' || stored === 'operations' || stored === 'errors' || stored === 'security' || stored === 'administrators' || stored === 'payments' || stored === 'support') {
       return stored
     }
     return 'overview'
@@ -137,6 +142,7 @@ function App() {
   const [catalogProduct, setCatalogProduct] = useState<CatalogProductDraft>(EMPTY_CATALOG_PRODUCT)
   const [catalogResult, setCatalogResult] = useState<string | null>(null)
   const [selectedOrderNo, setSelectedOrderNo] = useState<number | null>(null)
+  const [supportCounts, setSupportCounts] = useState<AdminSupportCounts | null>(null)
   const [ordersRefreshSignal, setOrdersRefreshSignal] = useState(0)
   const liveBus = useMemo(() => createLiveBus(), [])
   const [payouts, setPayouts] = useState<AdminMerchantPayoutSummaryResult | null>(null)
@@ -302,7 +308,7 @@ function App() {
     if (!session) {
       return false
     }
-    if (activeTab === 'merchants' || activeTab === 'riders' || activeTab === 'errors' || activeTab === 'security' || activeTab === 'dispatch' || activeTab === 'search' || activeTab === 'operations' || activeTab === 'administrators' || activeTab === 'payments') {
+    if (activeTab === 'merchants' || activeTab === 'riders' || activeTab === 'errors' || activeTab === 'security' || activeTab === 'dispatch' || activeTab === 'search' || activeTab === 'operations' || activeTab === 'administrators' || activeTab === 'payments' || activeTab === 'support') {
       return false
     }
     setLastError(null)
@@ -396,6 +402,33 @@ function App() {
     }, appConfig.dashboardPollIntervalMs)
     return () => window.clearInterval(intervalId)
   }, [activeTab, refreshActiveView, session])
+
+  // Support tickets waiting for a reply, for the navigation badge. Polled like the rest of the
+  // dashboard: there is no push or email for a new ticket, so this count is how staff notice one.
+  const accessToken = session?.access_token ?? null
+  useEffect(() => {
+    if (!accessToken) {
+      return
+    }
+    let cancelled = false
+    const load = () => {
+      if (document.visibilityState !== 'visible') return
+      getSupportSummary(accessToken)
+        .then((counts) => {
+          if (!cancelled) setSupportCounts(counts)
+        })
+        .catch(() => undefined) // Best effort; an expired session is handled by the screens themselves.
+    }
+    load()
+    const intervalId = window.setInterval(load, SUPPORT_BADGE_POLL_MS)
+    document.addEventListener('visibilitychange', load)
+    return () => {
+      cancelled = true
+      window.clearInterval(intervalId)
+      document.removeEventListener('visibilitychange', load)
+    }
+  }, [accessToken])
+  const supportWaiting = supportCounts?.open ?? 0
 
   async function handleProductImageFileChange(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0]
@@ -702,6 +735,7 @@ function App() {
     setCatalogProduct(EMPTY_CATALOG_PRODUCT)
     setCatalogResult(null)
     setSelectedOrderNo(null)
+    setSupportCounts(null)
     setPayouts(null)
     setSelectedMerchantUid(null)
     setReferralConfig(null)
@@ -883,6 +917,7 @@ function App() {
             ['referrals', 'Referrals'],
             ['dispatch', 'Dispatch'],
             ['payments', 'Payments'],
+            ['support', 'Support'],
             ['search', 'Search demand'],
             ['errors', 'Errors'],
             ['security', 'Security'],
@@ -892,10 +927,15 @@ function App() {
               key={tab}
               className={activeTab === tab ? 'nav-pill is-active' : 'nav-pill'}
               onClick={() => setActiveTab(tab as ViewTab)}
-              title={label}
+              title={tab === 'support' && supportWaiting > 0 ? `${label}: ${supportWaiting} waiting for a reply` : label}
             >
               <span className="nav-mark" aria-hidden="true">{label.charAt(0)}</span>
               <span className="nav-label">{label}</span>
+              {tab === 'support' && supportWaiting > 0 ? (
+                <span className="nav-count" aria-label={`${supportWaiting} ticket${supportWaiting === 1 ? '' : 's'} waiting for a reply`}>
+                  {supportWaiting > 99 ? '99+' : supportWaiting}
+                </span>
+              ) : null}
             </button>
           ))}
         </nav>
@@ -928,6 +968,7 @@ function App() {
               {activeTab === 'referrals' && 'Referral campaign desk'}
               {activeTab === 'dispatch' && 'Delivery dispatch watch'}
               {activeTab === 'payments' && 'Payments and refunds'}
+              {activeTab === 'support' && 'Support tickets'}
               {activeTab === 'errors' && 'Application error ledger'}
               {activeTab === 'security' && 'Security and login activity'}
               {activeTab === 'search' && 'Customer search demand'}
@@ -961,7 +1002,7 @@ function App() {
               {streamStatus === 'live' ? <Wifi aria-hidden="true" /> : <WifiOff aria-hidden="true" />}
               {streamStatus === 'live' ? 'Live' : streamStatus === 'connecting' ? 'Connecting…' : 'Reconnecting…'}
             </span>
-            {activeTab !== 'merchants' && activeTab !== 'errors' && activeTab !== 'security' && activeTab !== 'dispatch' && activeTab !== 'search' && activeTab !== 'operations' && activeTab !== 'administrators' && activeTab !== 'payments' ? (
+            {activeTab !== 'merchants' && activeTab !== 'errors' && activeTab !== 'security' && activeTab !== 'dispatch' && activeTab !== 'search' && activeTab !== 'operations' && activeTab !== 'administrators' && activeTab !== 'payments' && activeTab !== 'support' ? (
               <button className="ghost-button refresh-button" onClick={() => void handleManualRefresh()} disabled={isRefreshing}>
                 <RefreshCw className={isRefreshing ? 'is-spinning' : undefined} aria-hidden="true" />
                 {isRefreshing ? 'Refreshing' : 'Refresh'}
@@ -1199,6 +1240,10 @@ function App() {
 
         {activeTab === 'payments' ? (
           <PaymentsView token={session.access_token} />
+        ) : null}
+
+        {activeTab === 'support' ? (
+          <SupportView token={session.access_token} onOpenOrder={openOrderNo} onCounts={setSupportCounts} />
         ) : null}
 
         {activeTab === 'search' ? (

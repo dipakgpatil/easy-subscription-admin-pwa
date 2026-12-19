@@ -55,6 +55,12 @@ import type {
   AdminOrderAccounting,
   AdminMerchantOffers,
   AdminTaxInvoiceMonth,
+  AdminSupportCounts,
+  AdminSupportSettings,
+  AdminSupportTicketDetail,
+  AdminSupportTicketList,
+  SupportSettingsInput,
+  SupportTicketFilter,
 } from './types'
 
 const PRODUCTION_ADMIN_ORIGIN = 'https://admin.cravix.co.in'
@@ -1480,4 +1486,49 @@ export async function refundPayment(
       idempotency_key: payload.idempotencyKey,
     },
   })
+}
+
+// Support tickets (app/api/routes/support.py). Only an administrator closes or reopens a ticket.
+
+export async function getSupportSummary(token: string): Promise<AdminSupportCounts> {
+  return request<AdminSupportCounts>('/admin/support/summary', { token })
+}
+
+export async function listSupportTickets(
+  token: string,
+  params: { status: SupportTicketFilter; query?: string; page: number; pageSize: number },
+): Promise<AdminSupportTicketList> {
+  return request<AdminSupportTicketList>('/admin/support/tickets', { token, query: params })
+}
+
+export async function getSupportTicket(token: string, ticketId: number): Promise<AdminSupportTicketDetail> {
+  return request<AdminSupportTicketDetail>(`/admin/support/tickets/${ticketId}`, { token })
+}
+
+export async function replyToSupportTicket(token: string, ticketId: number, message: string): Promise<AdminSupportTicketDetail> {
+  return request<AdminSupportTicketDetail>(`/admin/support/tickets/${ticketId}/messages`, {
+    method: 'POST',
+    token,
+    body: { message },
+  })
+}
+
+export async function closeSupportTicket(token: string, ticketId: number, resolutionNote: string): Promise<AdminSupportTicketDetail> {
+  return request<AdminSupportTicketDetail>(`/admin/support/tickets/${ticketId}/close`, {
+    method: 'POST',
+    token,
+    body: { resolution_note: resolutionNote },
+  })
+}
+
+export async function reopenSupportTicket(token: string, ticketId: number): Promise<AdminSupportTicketDetail> {
+  return request<AdminSupportTicketDetail>(`/admin/support/tickets/${ticketId}/reopen`, { method: 'POST', token })
+}
+
+export async function getSupportSettings(token: string): Promise<AdminSupportSettings> {
+  return request<AdminSupportSettings>('/admin/support/settings', { token })
+}
+
+export async function updateSupportSettings(token: string, payload: SupportSettingsInput): Promise<AdminSupportSettings> {
+  return request<AdminSupportSettings>('/admin/support/settings', { method: 'PUT', token, body: payload })
 }
